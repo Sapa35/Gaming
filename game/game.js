@@ -108,6 +108,7 @@ loadImg('fg', 'assets/fg_near.png');
 loadImg('talisman', 'assets/talisman.png');
 for (const k of ['bg_a', 'bg_b', 'bg_c']) loadImg(k, 'assets/sprites/' + k + '.png');
 for (const k of ['ac', 'billboard', 'awning', 'tank']) loadImg('prop_' + k, 'assets/sprites/prop_' + k + '.png');
+loadImg('fx_moon', 'assets/sprites/fx_moon.png');
 for (const k of ['rail', 'debris']) loadImg('fg_' + k, 'assets/sprites/fg_' + k + '.png');
 for (const k of ['mid_b1','mid_b2','mid_b3','mid_b4','mid_b5','mid_b6']) loadImg(k, 'assets/sprites/' + k + '.png');
 
@@ -861,23 +862,13 @@ function botFrame(e) {
 }
 
 function drawMoon() {
-  // 整个关卡只有一轮月亮，几乎不跟随（0.06 视差）
-  const mx = W * 0.66 + Math.sin(clock * 0.11) * 18, my = 66;   // 始终在画面里
-  ctx.save();
-  const halo = ctx.createRadialGradient(mx, my, 6, mx, my, 76);
-  halo.addColorStop(0, 'rgba(196,186,236,0.16)');
-  halo.addColorStop(1, 'rgba(196,186,236,0)');
-  ctx.fillStyle = halo;
-  ctx.beginPath(); ctx.arc(mx, my, 76, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#cecae2';
-  ctx.beginPath(); ctx.arc(mx, my, 11, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#dcd8ee';
-  ctx.beginPath(); ctx.arc(mx - 1, my - 2, 9, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = 'rgba(190,184,214,0.85)';
-  for (const [cx, cy, cr] of [[-3, -1, 2], [2, 3, 3], [4, -4, 2], [-2, 4, 1]]) {
-    ctx.beginPath(); ctx.arc(mx + cx, my + cy, cr, 0, Math.PI * 2); ctx.fill();
-  }
-  ctx.restore();
+  // 月亮在左侧天空（背景板之前绘制，所以会被背景压在后面）
+  const im = spr('fx_moon');
+  if (!im || !im.complete) return;
+  const mx = W * 0.22 + Math.sin(clock * 0.08) * 10;
+  ctx.globalAlpha = 0.95;
+  ctx.drawImage(im, mx - im.width / 2, 18);
+  ctx.globalAlpha = 1;
 }
 
 function drawLevelBg() {
@@ -894,7 +885,7 @@ function drawLevelBg() {
     drawSeamPillar(px);
   }
 
-  drawMoon();   // 画在远景建筑之上、街面之下，始终可见
+  drawMoon();   // 画在远景建筑之上、街面之下：落在天空区，像在楼后面
 
   // 近景街面：1:1 跟随世界，和主角脚下完全同步
   const n0 = Math.floor(camX / W) - 1;
@@ -1033,14 +1024,14 @@ function drawPlatforms() {
 
 function drawForeground() {
   // 贴着画面最底部，放大 + 剪影，不挡角色
-  const y0 = 300;
+  const y0 = H - 20;
   for (const f of FOREGROUND) {
     if (f.x > camX + W + 40 || f.x + 140 < camX - 40) continue;
     const im = spr('fg_' + f.kind);
     if (!im || !im.complete) continue;
-    ctx.globalAlpha = 0.9;
-    ctx.drawImage(im, Math.round(f.x), y0 - im.height * 0.35, im.width * 1.5, im.height * 1.5);
     ctx.globalAlpha = 1;
+    if (f.kind === 'rail') ctx.drawImage(im, Math.round(f.x * 1.1), H - im.height);
+    else ctx.drawImage(im, Math.round(f.x), H - im.height);
   }
 }
 

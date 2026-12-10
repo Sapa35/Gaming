@@ -321,6 +321,51 @@ def lm_ruins(w=220, h=240):
     return im
 
 
+def moon_sprite(size=120):
+    """带柔光的月亮（烘焙，运行时直接贴）"""
+    im = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    c = size // 2
+    for r in range(int(size * 0.42), int(size * 0.10), -2):
+        a = int(10 * (1 - r / (size * 0.42)) ** 1.6)
+        d.ellipse([c - r, c - r, c + r, c + r], fill=(200, 192, 232, a))
+    im = im.filter(ImageFilter.GaussianBlur(6))
+    d = ImageDraw.Draw(im)
+    rr = int(size * 0.085)
+    d.ellipse([c - rr, c - rr, c + rr, c + rr], fill=(206, 202, 226, 255))
+    d.ellipse([c - rr + 1, c - rr - 1, c + rr - 1, c + rr - 1], fill=(224, 220, 240, 255))
+    for (dx, dy, dr) in ((-3, -1, 2), (2, 3, 3), (4, -3, 2)):
+        d.ellipse([c + dx - dr, c + dy - dr, c + dx + dr, c + dy + dr], fill=(190, 184, 214, 255))
+    im = im.filter(ImageFilter.GaussianBlur(0.8))
+    return im
+
+
+def fg_bar(w=260, h=18):
+    """前景粗栏杆：硬剪影"""
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    d.rectangle([0, 2, w - 1, 7], fill=(7, 5, 12, 255))
+    d.rectangle([0, 11, w - 1, h - 1], fill=(7, 5, 12, 255))
+    for x in range(2, w - 2, 16):
+        d.rectangle([x, 0, x + 3, h - 1], fill=(7, 5, 12, 255))
+    return im
+
+
+def fg_spikes(w=70, h=40):
+    """破碎机械零件堆成的剑山：一排尖刺剪影"""
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    rnd = random.Random(11)
+    n = 6
+    for i in range(n):
+        bx = 4 + i * (w - 10) / n
+        tw = rnd.uniform(9, 16)
+        ty = rnd.uniform(2, 14)
+        d.polygon([(bx, h), (bx + tw / 2, ty), (bx + tw, h)], fill=(7, 5, 12, 255))
+    d.rectangle([0, h - 6, w - 1, h - 1], fill=(7, 5, 12, 255))
+    return im
+
+
 def main():
     os.makedirs(OUT_BG, exist_ok=True)
     os.makedirs(OUT_SPR, exist_ok=True)
@@ -336,18 +381,10 @@ def main():
         p = roof_platform(w, seed=w + 3)
         p.save(os.path.join(OUT_SPR, "platform_%d.png" % w))
         print("platform_%d" % w, p.size)
-    fg_rail_im = fg_rail(220, 44)
-    fg_deb_im = fg_debris(96, 52)
-    for nm, im in (("fg_rail", fg_rail_im), ("fg_debris", fg_deb_im)):
-        dark = Image.new("RGBA", im.size, (6, 4, 10, 0))
-        alpha = im.split()[3]
-        dark.putalpha(alpha.point(lambda v: int(v * 0.92)))
-        dark.alpha_composite(im.point(lambda v: int(v * 0.35)) if False else im)
-        sil = Image.new("RGBA", im.size, (8, 6, 14, 255))
-        sil.putalpha(alpha.point(lambda v: int(v * 0.95)))
-        sil = sil.filter(ImageFilter.GaussianBlur(1.4))
-        sil.save(os.path.join(OUT_SPR, nm + ".png"))
-        print(nm, sil.size)
+    moon_sprite(120).save(os.path.join(OUT_SPR, "fx_moon.png"))
+    fg_bar(260, 18).save(os.path.join(OUT_SPR, "fg_rail.png"))
+    fg_spikes(70, 40).save(os.path.join(OUT_SPR, "fg_debris.png"))
+    print("moon + fg ok")
     props = {"prop_ac": prop_ac(52, 40), "prop_billboard": prop_billboard(104, 62),
              "prop_awning": prop_awning(88, 30), "prop_tank": prop_tank(62, 54)}
     lms = {"lm_torii": lm_torii(), "lm_paifang": lm_paifang(),
