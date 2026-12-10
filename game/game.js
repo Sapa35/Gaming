@@ -112,7 +112,7 @@ loadImg('talisman', 'assets/talisman.png');
 for (const k of ['bg_a', 'bg_b', 'bg_c']) loadImg(k, 'assets/sprites/' + k + '.png');
 for (const k of ['ac', 'billboard', 'awning', 'tank']) loadImg('prop_' + k, 'assets/sprites/prop_' + k + '.png');
 loadImg('fx_sky', 'assets/sprites/fx_sky.png');
-loadImg('ult_avatar', 'assets/sprites/ult_avatar.png');
+for (let i = 0; i < 5; i++) loadImg('ult_av_' + i, 'assets/sprites/ult_av_' + i + '.png');
 loadImg('ult_sword', 'assets/sprites/ult_sword.png');
 for (const k of ['rail', 'debris']) loadImg('fg_' + k, 'assets/sprites/fg_' + k + '.png');
 for (const k of ['mid_b1','mid_b2','mid_b3','mid_b4','mid_b5','mid_b6']) loadImg(k, 'assets/sprites/' + k + '.png');
@@ -1007,9 +1007,16 @@ function drawGate() {
   ctx.restore();
 }
 
+function ultFrame() {
+  const p = player;
+  if (p.state === 'attack') return p.attackT > 0.16 ? 'ult_av_3' : 'ult_av_4';
+  if (Math.abs(p.vx) > 14) return ult_av_;
+  return 'ult_av_0';
+}
+
 function drawUlt() {
   const t = ult.t;
-  const im = spr('ult_avatar');
+  const im = spr(ultFrame());
   if (!im || !im.complete) return;
   const pulse = 0.86 + 0.14 * Math.sin(t * 4);
   const sc = 0.62;                       // 高度约 104px，与 Boss 同量级
@@ -1027,7 +1034,7 @@ function drawUlt() {
   // 巨像本体（沿玩家朝向镜像）
   ctx.globalAlpha = 0.82 * pulse;
   ctx.translate(x, y);
-  if (player.facing < 0) ctx.scale(-1, 1);
+  if (player.facing > 0) ctx.scale(-1, 1);   // 贴图朝左，向右时镜像
   ctx.drawImage(im, -w / 2, -h, w, h);
   ctx.restore();
 }
