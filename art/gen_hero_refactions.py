@@ -1,17 +1,17 @@
 # -*- coding: utf-8 -*-
-"""All hero actions derived from the user's reference images only.
+"""Hero actions: reference art moved only by whole pixels (no resampling).
 
-Design rule: the character must look EXACTLY like the reference art. Nothing is
-redrawn and no head is re-proportioned — the whole sprite is the reference, and
-frames differ only by small transforms (bob / lean / slight rotate / squash).
+Rotation/scale resample the image and make it soft, so every frame except the
+attack uses an integer translation only — the pixels stay identical to the
+reference and nothing flickers (no "blinking" eyes).
 
-Sprite: 64x64 canvas, character height 58 (the original on-screen size).
+Sprite: 64x64, character 58 tall — the original on-screen size.
 """
 import math
 import os
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 IN = os.path.join(HERE, "in")
@@ -56,60 +56,35 @@ def keep_largest(im):
 def load(name, height):
     im = keep_largest(Image.open(os.path.join(IN, name)).convert("RGBA"))
     w = max(1, round(im.width * height / im.height))
-    return im.resize((w, height), Image.BOX)
+    im = im.resize((w, height), Image.BOX)
+    # 一次性的硬边化：alpha 阈值 + 限色，之后不再重采样
+    a = im.split()[3].point(lambda v: 255 if v >= 110 else 0)
+    rgb = im.convert("RGB").quantize(colors=32, method=Image.MEDIANCUT, dither=Image.NONE).convert("RGBA")
+    rgb.putalpha(a)
+    return rgb
 
 
-def frame(im, dx=0, dy=0, deg=0.0, sx=1.0, sy=1.0, shear=0.0):
-    """把参考图放进 64 画布，只做轻微变换（默认绕脚底）。"""
-    w = max(1, int(im.width * sx))
-    h = max(1, int(im.height * sy))
-    base = im.resize((w, h), Image.BOX) if (sx != 1.0 or sy != 1.0) else im
-
-    big = Image.new("RGBA", (CANVAS * 3, CANVAS * 3), (0, 0, 0, 0))
-    x0 = CANVAS + (CANVAS - base.width) // 2
-    y0 = CANVAS + (CANVAS - base.height) - 2
-    big.alpha_composite(base, (x0, y0))
-
-    if shear:
-        # 水平错切：上身前倾，脚不动
-        shifted = big.transform(big.size, Image.AFFINE,
-                                (1, shear, -shear * (CANVAS * 2), 0, 1, 0),
-                                resample=Image.BICUBIC)
-        big = shifted
-
-    if deg:
-        cx = x0 + base.width * 0.5
-        cy = y0 + base.height * 0.98
-        big = big.rotate(deg, resample=Image.BICUBIC, center=(cx, cy))
-
-    crop = big.crop((CANVAS, CANVAS, CANVAS * 2, CANVAS * 2))
+def shift(im, dx=0, dy=0):
+    """纯整数平移，不重采样。"""
     canvas = Image.new("RGBA", (CANVAS, CANVAS), (0, 0, 0, 0))
-    canvas.alpha_composite(crop, (dx, dy))
+    x = (CANVAS - im.width) // 2 + int(dx)
+    y = CANVAS - im.height - 2 + int(dy)
+    canvas.alpha_composite(im, (x, y))
     return canvas
 
 
 def slash_arc(im, cx, cy, r0, r1, a0, a1, col=(235, 250, 255)):
-    """在帧上画一道刀光弧（程序化叠加，不改动角色像素）。"""
-    from PIL import ImageDraw
     d = ImageDraw.Draw(im)
-    steps = 22
+    steps = 24
     for i in range(steps):
         t = i / (steps - 1)
         a = a0 + (a1 - a0) * t
         r = r0 + (r1 - r0) * t
         x = cx + math.cos(a) * r
         y = cy + math.sin(a) * r
-        w = 2 if t > 0.25 else 1
+        w = 2 if t > 0.3 else 1
         d.ellipse([x - w, y - w, x + w, y + w], fill=col + (255,))
     return im
-
-
-def crisp(im, colors=24, alpha_cut=110):
-    """限色 + alpha 阈值，去掉降采样留下的柔和边缘。"""
-    a = im.split()[3].point(lambda v: 255 if v >= alpha_cut else 0)
-    rgb = im.convert("RGB").quantize(colors=colors, method=Image.MEDIANCUT, dither=Image.NONE).convert("RGBA")
-    rgb.putalpha(a)
-    return rgb
 
 
 def build():
@@ -122,50 +97,31 @@ def build():
 
     frames = {}
 
-    # 待机：极轻微起伏与倾斜，形象不变
-    frames["idle"] = [
-        frame(stand, dy=0, deg=0.0),
-        frame(stand, dy=-1, deg=0.8),
-        frame(stand, dy=-1, deg=1.2),
-        frame(stand, dy=0, deg=0.4),
-    ]
+    # 待机：只上下 1px，不旋转（避免眼睛闪动）
+    frames["idle"] = [shift(stand, dy=0), shift(stand, dy=-1),
+                      shift(stand, dy=-1), shift(stand, dy=0)]
 
-    # 跑步：两张跑姿交替 + 起伏（不镜像、不换向）
-    frames["run"] = [
-        frame(runA, dy=0, deg=0.0),
-        frame(runB, dy=-1, deg=-0.8),
-        frame(runA, dy=-2, deg=-1.6),
-        frame(runB, dy=-1, deg=-0.8),
-        frame(runA, dy=0, deg=0.6),
-        frame(runB, dy=-1, deg=0.0),
-    ]
+    # 跑步：两张跑姿 + 整数起伏，零重采样 → 保持锐利
+    frames["run"] = [shift(runA, dy=0), shift(runB, dy=-1), shift(runA, dy=-2),
+                     shift(runB, dy=-1), shift(runA, dy=0), shift(runB, dy=-1)]
 
-    # 挥刀：跑姿做基座 + 刀光弧（弧线画在角色外侧，不改形象）
-    a0 = frame(runB, deg=-5, dy=0)
-    a1 = frame(runB, deg=1, dy=-1)
-    a2 = slash_arc(frame(runA, deg=8, dx=1), 40, 34, 12, 24, -1.15, 0.15)
-    a3 = slash_arc(frame(runA, deg=3, dx=1), 38, 38, 10, 20, 0.1, 1.05, (190, 235, 250))
-    a4 = frame(runB, deg=0, dy=0)
-    frames["attack"] = [a0, a1, a2, a3, a4]
+    # 挥刀：保留倾斜（快速动作），并叠加刀光弧
+    atk = [shift(runB, dy=0), shift(runB, dy=-1), shift(runA, dy=-1),
+           shift(runA, dy=0), shift(runB, dy=0)]
+    atk[2] = slash_arc(atk[2], 40, 34, 12, 24, -1.15, 0.15)
+    atk[3] = slash_arc(atk[3], 38, 38, 10, 20, 0.1, 1.05, (190, 235, 250))
+    frames["attack"] = atk
 
-    # 格挡：站姿后压、略下沉
-    frames["block"] = [
-        frame(stand, deg=-2, dy=0, sy=0.99),
-        frame(stand, deg=-4, dy=1, sy=0.97),
-        frame(stand, deg=-2, dy=0, sy=0.99),
-    ]
+    # 格挡：下压 1px
+    frames["block"] = [shift(stand, dy=0), shift(stand, dy=1), shift(stand, dy=0)]
 
-    # 跳跃：起跳拉伸 -> 空中 -> 落地压缩
-    frames["jump"] = [
-        frame(stand, deg=-1, dy=0, sy=0.98),
-        frame(stand, deg=-3, dy=-2, sy=1.04),
-        frame(stand, deg=-4, dy=-4, sy=1.05),
-        frame(stand, deg=-1, dy=0, sy=0.97),
-    ]
+    # 跳跃：整数升降
+    frames["jump"] = [shift(stand, dy=0), shift(stand, dy=-2),
+                      shift(stand, dy=-4), shift(stand, dy=-1)]
 
     for action, imgs in frames.items():
         for i, im in enumerate(imgs):
-            crisp(im).save(os.path.join(OUT, f"hero_{action}_{i:02d}.png"))
+            im.save(os.path.join(OUT, f"hero_{action}_{i:02d}.png"))
     print({k: len(v) for k, v in frames.items()})
 
 
