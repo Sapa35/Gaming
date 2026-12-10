@@ -9,7 +9,7 @@ import os
 import random
 import sys
 
-from PIL import Image, ImageFilter
+from PIL import Image, ImageEnhance, ImageFilter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -299,6 +299,8 @@ def main():
             im = fruit(seed, w, h, name)
         else:
             im = arcade(seed, w, h, name)
+        im = ImageEnhance.Color(im).enhance(0.78)
+        im = ImageEnhance.Brightness(im).enhance(0.9)
         im.save(os.path.join(OUT, name + ".png"))
         print(name, kind, im.size, SURFACES.get(name))
 

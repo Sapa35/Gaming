@@ -327,7 +327,7 @@ def main():
     for name, seed, focal in (("bg_a", 11, "temple"), ("bg_b", 27, "shop"), ("bg_c", 43, "alley")):
         im = panel(seed, focal).convert("RGB")
         # 背景：轻度虚化 + 压暗，和清晰的中景拉开层次
-        im = im.filter(ImageFilter.GaussianBlur(1.15))
+        im = im.filter(ImageFilter.GaussianBlur(0.85))
         im = ImageEnhance.Brightness(im).enhance(0.76)
         im = ImageEnhance.Color(im).enhance(0.9)
         im.save(os.path.join(OUT_BG, name + ".png"))
@@ -336,9 +336,20 @@ def main():
         p = roof_platform(w, seed=w + 3)
         p.save(os.path.join(OUT_SPR, "platform_%d.png" % w))
         print("platform_%d" % w, p.size)
+    fg_rail_im = fg_rail(220, 44)
+    fg_deb_im = fg_debris(96, 52)
+    for nm, im in (("fg_rail", fg_rail_im), ("fg_debris", fg_deb_im)):
+        dark = Image.new("RGBA", im.size, (6, 4, 10, 0))
+        alpha = im.split()[3]
+        dark.putalpha(alpha.point(lambda v: int(v * 0.92)))
+        dark.alpha_composite(im.point(lambda v: int(v * 0.35)) if False else im)
+        sil = Image.new("RGBA", im.size, (8, 6, 14, 255))
+        sil.putalpha(alpha.point(lambda v: int(v * 0.95)))
+        sil = sil.filter(ImageFilter.GaussianBlur(1.4))
+        sil.save(os.path.join(OUT_SPR, nm + ".png"))
+        print(nm, sil.size)
     props = {"prop_ac": prop_ac(52, 40), "prop_billboard": prop_billboard(104, 62),
-             "prop_awning": prop_awning(88, 30), "prop_tank": prop_tank(62, 54),
-             "fg_rail": fg_rail(128, 26), "fg_debris": fg_debris(46, 30)}
+             "prop_awning": prop_awning(88, 30), "prop_tank": prop_tank(62, 54)}
     lms = {"lm_torii": lm_torii(), "lm_paifang": lm_paifang(),
            "lm_bridge": lm_bridge(), "lm_ruins": lm_ruins()}
     for nm, im in lms.items():

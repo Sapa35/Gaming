@@ -862,7 +862,7 @@ function botFrame(e) {
 
 function drawMoon() {
   // 整个关卡只有一轮月亮，几乎不跟随（0.06 视差）
-  const mx = 300 - camX * 0.06, my = 76;
+  const mx = W * 0.66 + Math.sin(clock * 0.11) * 18, my = 66;   // 始终在画面里
   ctx.save();
   const halo = ctx.createRadialGradient(mx, my, 6, mx, my, 76);
   halo.addColorStop(0, 'rgba(196,186,236,0.16)');
@@ -881,7 +881,6 @@ function drawMoon() {
 }
 
 function drawLevelBg() {
-  drawMoon();
   const pick = i => LEVEL_BG[((i % LEVEL_BG.length) + LEVEL_BG.length) % LEVEL_BG.length];
 
   // 远景建筑：0.55 视差，只画地面以上
@@ -894,6 +893,8 @@ function drawLevelBg() {
     ctx.drawImage(im, 0, 0, W, GROUND, px, 0, W, GROUND);
     drawSeamPillar(px);
   }
+
+  drawMoon();   // 画在远景建筑之上、街面之下，始终可见
 
   // 近景街面：1:1 跟随世界，和主角脚下完全同步
   const n0 = Math.floor(camX / W) - 1;
@@ -1031,14 +1032,14 @@ function drawPlatforms() {
 }
 
 function drawForeground() {
-  // 只画在站立面以下（y >= GROUND + 4），不会挡住任何角色
-  const y0 = GROUND + 4;
+  // 贴着画面最底部，放大 + 剪影，不挡角色
+  const y0 = 300;
   for (const f of FOREGROUND) {
     if (f.x > camX + W + 40 || f.x + 140 < camX - 40) continue;
     const im = spr('fg_' + f.kind);
     if (!im || !im.complete) continue;
-    ctx.globalAlpha = 0.92;
-    ctx.drawImage(im, Math.round(f.x), y0);
+    ctx.globalAlpha = 0.9;
+    ctx.drawImage(im, Math.round(f.x), y0 - im.height * 0.35, im.width * 1.5, im.height * 1.5);
     ctx.globalAlpha = 1;
   }
 }
