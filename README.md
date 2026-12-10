@@ -115,12 +115,15 @@ share/                发给朋友的压缩包
 
 ## 自动同步（无需手动推送）
 
-本仓库配置了自动同步，**改完代码不需要手动 push**：
+**提交由改动决定，不由定时器决定**：只有真正完成一次改动时才会产生提交。
 
 | 机制 | 触发 | 行为 |
 | --- | --- | --- |
-| post-commit 钩子 | 任意一次 git commit | 立即后台推送（uto_push.ps1 -PushOnly） |
-| 计划任务 TaoistZero-AutoSync | 每 30 分钟 | pull → 有改动自动 commit → push |
+| 开发流程 | 每次改完代码 | 由助手执行 uto_push.ps1：pull → commit（写清变更）→ push |
+| post-commit 钩子 | 任意一次 git commit | 立即后台推送（绝不产生新提交） |
+| 计划任务 TaoistZero-PushOnly | 每 30 分钟 | **只推送**已有提交；无提交时什么都不做 |
+
+**刻意不做的事**：定时任务不会 git add / git commit，所以改到一半的代码永远不会被自动记进历史。
 
 **凭据**：Gitee 私人令牌经 Windows DPAPI 加密存于 .git\dsh_cred.dpapi，只有本机本账户能解密，且不会被提交。
 
@@ -128,12 +131,15 @@ share/                发给朋友的压缩包
 # 首次或更换令牌
 powershell -ExecutionPolicy Bypass -File tools\remember_token.ps1
 
-# 手动触发一次完整同步
+# 手动同步一次（pull + commit + push）
 powershell -ExecutionPolicy Bypass -File tools\auto_push.ps1
 
-# 注册 / 移除计划任务
-tools\安装自动同步.bat
-schtasks /delete /tn TaoistZero-AutoSync /f
+# 只推送，不提交
+powershell -ExecutionPolicy Bypass -File tools\auto_push.ps1 -PushOnly
+
+# 查看 / 移除计划任务
+schtasks /query /tn TaoistZero-PushOnly
+schtasks /delete /tn TaoistZero-PushOnly /f
 `
 
 > 撤销自动化：删除 Gitee 上的私人令牌即可，推送会失败并提示重新配置。
