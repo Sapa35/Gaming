@@ -820,37 +820,12 @@ function drawWords() {
 
   for (const w of words) {
     const k = w.t / w.life;
-    // 复用同一块离屏画布：避免每次击杀都新建 canvas（移动端会耗尽 canvas 配额）
-    if (!drawWords.scratch) {
-      drawWords.scratch = document.createElement('canvas');
-      drawWords.scratch.width = TW; drawWords.scratch.height = TH;
-    }
-    const scratch = drawWords.scratch;
-    const g = scratch.getContext('2d');
-    g.clearRect(0, 0, TW, TH);
-    g.drawImage(tex, 0, 0);
-
-    // 30% 起开始自下而上燃烧
+    // 30% 起开始自下而上燃烧；用 clip 直接裁掉烧过的部分（不依赖像素擦除，绝无残留）
     const burn = k < 0.45 ? 0 : (k - 0.45) / 0.55;
     let front = TH;
     if (burn > 0) {
       front = TH * (1 - burn);
-      g.globalCompositeOperation = 'destination-out';
       if (!w.nz) w.nz = Array.from({ length: TW }, () => Math.random() * 6 - 3);
-      for (let x = 0; x < TW; x++) {
-        const yy = front + w.nz[x] - 4;
-        if (yy >= TH) continue;
-        g.fillRect(x, Math.max(0, yy), 1, TH - Math.max(0, yy));
-      }
-      g.globalCompositeOperation = 'source-over';
-      // 焦边：不规则的黑褐色带 + 一圈暗红余烬
-      for (let x = 0; x < TW; x++) {
-        const yy = Math.max(0, front + w.nz[x]);
-        g.fillStyle = 'rgba(30,14,8,0.92)';
-        g.fillRect(x, yy - 3, 1, 3);
-        g.fillStyle = 'rgba(120,36,12,0.55)';
-        g.fillRect(x, yy - 5, 1, 2);
-      }
     }
 
     // —— 盖符：从大迅速缩小 + 轻微倾斜，像把符纸拍上去
@@ -868,11 +843,29 @@ function drawWords() {
     ctx.rotate(sway);
     ctx.scale(sc, sc);
     const sh = Math.floor(TH / SLICES);
+    const avgCut = front;
+    // 整张符纸统一裁剪到火线以上：任何像素都不可能画到火线下方
+    if (avgCut < TH) {
+      ctx.beginPath();
+      ctx.rect(-TW / 2 - 24, -TH - 8, TW + 48, avgCut + TH + 8);
+      ctx.clip();
+    }
     for (let i = 0; i < SLICES; i++) {
       const sy = i * sh;
-      const hh2 = (i === SLICES - 1) ? (TH - sy) : sh;
+      const shh = (i === SLICES - 1) ? (TH - sy) : sh;
+      if (sy >= avgCut) break;                       // 整片已烧掉
       const off = Math.sin(w.t * 11 - i * 0.7) * (0.5 + i * 0.05);
-      ctx.drawImage(scratch, 0, sy, TW, hh2, -TW / 2 + off, -TH / 2 + sy, TW, hh2);
+      // 每片按该片的火线裁切（含同一套噪声，边缘才自然）
+      const col = Math.max(0, Math.min(TW - 1, Math.round(TW / 2)));
+      const cut = avgCut + (w.nz[col] || 0);
+      const hh2 = Math.max(0, Math.min(shh, cut - sy));
+      if (hh2 <= 0) continue;
+      ctx.drawImage(tex, 0, sy, TW, hh2, -TW / 2 + off, -TH / 2 + sy, TW, hh2);
+      // 火线处的焦边
+      if (sy + shh > cut - 2) {
+        ctx.fillStyle = 'rgba(30,14,8,0.85)';
+        ctx.fillRect(-TW / 2 + off, -TH / 2 + cut - 2, TW, 2);
+      }
     }
     ctx.restore();
 
@@ -1110,9 +1103,10 @@ function render(dt) {
   }
 
   for (const b of bagua) drawBagua(b);
-  // —— 拖尾：平时彩色残影；时停时发光金色
+  // —— 拖尾：平时彩色残影；时停时发光金色（时停时改到滤镜层之上绘制）
   const frameKey = heroFrame();
   for (const g of ghosts) {
+    if (ts.active) continue;
     const k = 1 - g.t / g.life;
     if (g.ts) {
       const gold = ghostSprite(frameKey, 0, true);
@@ -1227,7 +1221,32 @@ function render(dt) {
       ctx.beginPath(); ctx.arc(player.x, player.y - 26, 10 + 260 * k, 0, Math.PI * 2); ctx.stroke();
       ctx.restore();
     }
-    // 主角不受时停滤镜影响：在色调层之上重绘一次
+    // 时停时：金色拖尾与主角都画在滤镜层之上，保持原本亮度
+    ctx.save();
+    ctx.translate(W / 2, H / 2);
+    ctx.scale(z, z);
+    ctx.translate(-W / 2 + sx, -H / 2 + sy);
+    for (const g of ghosts) {
+      const k2 = 1 - g.t / g.life;
+      if (!g.ts) continue;
+      const gold = ghostSprite(heroFrame(), 0, true);
+      if (!gold) continue;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.34 * k2;
+      ctx.translate(g.x, g.y);
+      if (g.facing < 0) ctx.scale(-1, 1);
+      ctx.drawImage(gold, -gold.width / 2, -gold.height);
+      ctx.globalAlpha = 0.34 * k2;
+      ctx.strokeStyle = 'rgba(255, 214, 130, 0.95)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-g.facing * 10, -6);
+      ctx.lineTo(-g.facing * (26 + 36 * k2), -6);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
     if (!player.dead) {
       ctx.save();
       ctx.translate(W / 2, H / 2);
