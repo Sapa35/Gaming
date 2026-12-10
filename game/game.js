@@ -110,6 +110,7 @@ for (const k of ['bg_a', 'bg_b', 'bg_c']) loadImg(k, 'assets/sprites/' + k + '.p
 for (const k of ['ac', 'billboard', 'awning', 'tank']) loadImg('prop_' + k, 'assets/sprites/prop_' + k + '.png');
 for (const k of ['rail', 'debris']) loadImg('fg_' + k, 'assets/sprites/fg_' + k + '.png');
 for (const k of ['torii', 'paifang', 'bridge', 'ruins']) loadImg('lm_' + k, 'assets/sprites/lm_' + k + '.png');
+for (const k of ['mid_b1','mid_b2','mid_b3','mid_b4','mid_b5','mid_b6']) loadImg(k, 'assets/sprites/' + k + '.png');
 
 const spr = k => IMG[k];
 
@@ -170,26 +171,35 @@ function sfx(kind) {
 /* ------------------------------------------------------------------ world */
 const SOLIDS = [{ x: -60, y: GROUND, w: WORLD_W + 120, h: H - GROUND }];
 
-// 可站的屋顶/屋檐：y 为站立面，w 决定用哪张平台贴图
-const PLATFORMS = [
-  { x: 420, y: 250, w: 88, kind: 'awning' },
-  { x: 640, y: 208, w: 52, kind: 'ac' },
-  { x: 760, y: 250, w: 104, kind: 'billboard' },
-  { x: 980, y: 246, w: 62, kind: 'tank' },
-  { x: 1140, y: 204, w: 88, kind: 'awning' },
-  { x: 1320, y: 250, w: 52, kind: 'ac' },
-  { x: 1460, y: 210, w: 104, kind: 'billboard' },
-  { x: 1680, y: 246, w: 62, kind: 'tank' },
-  { x: 1840, y: 252, w: 88, kind: 'awning' },
-  { x: 2020, y: 202, w: 104, kind: 'billboard' },
-  { x: 2200, y: 250, w: 52, kind: 'ac' },
-  { x: 2380, y: 244, w: 62, kind: 'tank' },
-  { x: 2540, y: 208, w: 88, kind: 'awning' },
-  { x: 2760, y: 250, w: 104, kind: 'billboard' },
-  { x: 2980, y: 246, w: 52, kind: 'ac' },
-  { x: 3160, y: 206, w: 88, kind: 'awning' },
-  { x: 3400, y: 250, w: 62, kind: 'tank' },
-];
+// 中景建筑：沿街摆放，底边贴地面线
+const MID_META = {
+  mid_b1: { w: 168, h: 132, roof: 6, awning: 67 },
+  mid_b2: { w: 148, h: 108, roof: 4, awning: 57 },
+  mid_b3: { w: 196, h: 156, roof: 6, awning: 92 },
+  mid_b4: { w: 212, h: 118, roof: 6, awning: 59 },
+  mid_b5: { w: 160, h: 150, roof: 4, awning: 86 },
+  mid_b6: { w: 176, h: 124, roof: 6, awning: 72 },
+};
+const MID_KEYS = ['mid_b1', 'mid_b3', 'mid_b2', 'mid_b4', 'mid_b6', 'mid_b5'];
+const MID_BUILDINGS = [];
+(() => {
+  const gaps = [0, 26, 18, 34, 22, 30];
+  let x = 120;
+  for (let i = 0; i < 26; i++) {
+    const key = MID_KEYS[i % MID_KEYS.length];
+    const m = MID_META[key];
+    if (x + m.w > WORLD_W - 60) break;
+    MID_BUILDINGS.push({ x, key, ...m });
+    x += m.w + gaps[i % gaps.length] + Math.round(Math.sin(i * 1.7) * 10 + 10);
+  }
+})();
+
+// 平台 = 建筑的屋顶 / 雨棚（不再有漂浮物）
+const PLATFORMS = [];
+for (const b of MID_BUILDINGS) {
+  PLATFORMS.push({ x: b.x + 6, y: GROUND - b.h + b.roof, w: b.w - 12, kind: 'roof' });
+  PLATFORMS.push({ x: b.x + 10, y: GROUND - b.h + b.awning, w: b.w - 20, kind: 'awning' });
+}
 
 // 场景地标：每段一个，0.85 视差立在场景中
 const LANDMARKS = [
@@ -902,6 +912,16 @@ function drawLevelBg() {
     ctx.drawImage(im, 0, GROUND, W, H - GROUND, px, GROUND, W, H - GROUND);
   }
 
+  // 中景建筑（0.92 视差，立在主角走的这条街上）
+  ctx.save();
+  ctx.translate(-Math.round(camX * 0.92), 0);
+  for (const b of MID_BUILDINGS) {
+    if (b.x > camX * 0.92 + W + 260 || b.x + b.w < camX * 0.92 - 40) continue;
+    const im = spr(b.key);
+    if (im && im.complete) ctx.drawImage(im, Math.round(b.x), GROUND - b.h);
+  }
+  ctx.restore();
+
   // 地标（0.85 视差，站在场景里）
   ctx.save();
   ctx.translate(-Math.round(camX * 0.85), 0);
@@ -1027,12 +1047,7 @@ function drawBoss() {
 }
 
 function drawPlatforms() {
-  for (const p of PLATFORMS) {
-    const im = spr('prop_' + p.kind);
-    if (!im || !im.complete) continue;
-    const top = p.kind === 'awning' ? 4 : 6;
-    ctx.drawImage(im, Math.round(p.x), Math.round(p.y - top));
-  }
+  // 平台是建筑屋顶/雨棚的一部分，视觉由建筑贴图提供，这里不再单独绘制
 }
 
 function drawForeground() {
