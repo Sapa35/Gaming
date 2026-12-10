@@ -108,6 +108,7 @@ loadImg('talisman', 'assets/talisman.png');
 for (const k of ['bg_a', 'bg_b', 'bg_c']) loadImg(k, 'assets/sprites/' + k + '.png');
 for (const k of ['ac', 'billboard', 'awning', 'tank']) loadImg('prop_' + k, 'assets/sprites/prop_' + k + '.png');
 for (const k of ['rail', 'debris']) loadImg('fg_' + k, 'assets/sprites/fg_' + k + '.png');
+for (const k of ['torii', 'paifang', 'bridge', 'ruins']) loadImg('lm_' + k, 'assets/sprites/lm_' + k + '.png');
 
 const spr = k => IMG[k];
 
@@ -187,6 +188,14 @@ const PLATFORMS = [
   { x: 2980, y: 246, w: 52, kind: 'ac' },
   { x: 3160, y: 206, w: 88, kind: 'awning' },
   { x: 3400, y: 250, w: 62, kind: 'tank' },
+];
+
+// 场景地标：每段一个，0.85 视差立在场景中
+const LANDMARKS = [
+  { x: 210, kind: 'torii', sc: 1.25 },  // 第一段：神社鸟居
+  { x: 1470, kind: 'paifang' },          // 第二段：商铺街牌坊
+  { x: 2340, kind: 'bridge' },           // 第三段：人行天桥
+  { x: 3180, kind: 'ruins', sc: 1.15 },  // 第四段：废墟（Boss 前）
 ];
 
 // 前景装饰：只在画面底部一带出现，绝不遮挡角色
@@ -874,6 +883,19 @@ function drawLevelBg() {
     if (!im || !im.complete) continue;
     ctx.drawImage(im, 0, GROUND, W, H - GROUND, px, GROUND, W, H - GROUND);
   }
+
+  // 地标（0.85 视差，站在场景里）
+  ctx.save();
+  ctx.translate(-Math.round(camX * 0.85), 0);
+  for (const L of LANDMARKS) {
+    if (L.x > camX * 0.85 + W + 400 || L.x < camX * 0.85 - 400) continue;
+    const im = spr('lm_' + L.kind);
+    if (!im || !im.complete) continue;
+    const sc = L.sc || 1;
+    ctx.drawImage(im, Math.round(L.x), Math.round(GROUND - im.height * sc + 10 * sc),
+                  Math.round(im.width * sc), Math.round(im.height * sc));
+  }
+  ctx.restore();
 
   // 灯光跟着远景移动
   ctx.save();

@@ -216,6 +216,111 @@ def fg_debris(w=46, h=30, seed=6):
     return im
 
 
+# ---------------------------------------------------------------- 场景地标
+def lm_torii(w=230, h=250):
+    """巨型鸟居：两柱 + 双层横梁 + 注连绳。"""
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    V = (172, 38, 44, 255); VD = (108, 20, 28, 255); VL = (206, 66, 62, 255)
+    INKC = (26, 20, 28, 255)
+    # 柱
+    for x in (int(w * 0.20), int(w * 0.74)):
+        d.rectangle([x - 9, 54, x + 9, h - 1], fill=VD)
+        d.rectangle([x - 7, 54, x + 7, h - 1], fill=V)
+        d.rectangle([x - 6, 54, x - 4, h - 1], fill=VL)
+        d.rectangle([x - 13, h - 16, x + 13, h - 1], fill=INKC)
+    # 上梁（笠木）：两端上翘
+    d.polygon([(4, 34), (w - 5, 34), (w - 14, 46), (14, 46)], fill=VD)
+    d.polygon([(6, 30), (w - 7, 30), (w - 16, 40), (16, 40)], fill=V)
+    d.rectangle([6, 24, w - 7, 31], fill=INKC)
+    d.rectangle([8, 25, w - 9, 27], fill=(56, 44, 52, 255))
+    # 次梁（贯）
+    d.rectangle([int(w * 0.14), 74, int(w * 0.86), 88], fill=VD)
+    d.rectangle([int(w * 0.14), 74, int(w * 0.86), 80], fill=V)
+    # 额束
+    d.rectangle([w // 2 - 11, 46, w // 2 + 11, 76], fill=VD)
+    d.rectangle([w // 2 - 8, 50, w // 2 + 8, 72], fill=(30, 22, 30, 255))
+    d.rectangle([w // 2 - 6, 54, w // 2 + 6, 68], fill=(198, 160, 80, 255))
+    # 注连绳 + 纸垂
+    d.line([(int(w * 0.16), 92), (int(w * 0.84), 100)], fill=(206, 190, 150, 235), width=3)
+    for i in range(5):
+        x = int(w * 0.22) + i * int(w * 0.14)
+        d.rectangle([x, 94 + i, x + 3, 110 + i], fill=(232, 226, 208, 240))
+    return im
+
+
+def lm_paifang(w=250, h=270):
+    """牌坊：石柱 + 三重瓦顶。"""
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    ST = (86, 88, 104, 255); STD = (54, 56, 70, 255); STL = (120, 124, 142, 255)
+    for x in (int(w * 0.18), int(w * 0.76)):
+        d.rectangle([x - 10, 96, x + 10, h - 1], fill=STD)
+        d.rectangle([x - 8, 96, x + 8, h - 1], fill=ST)
+        d.rectangle([x - 7, 96, x - 5, h - 1], fill=STL)
+    # 主顶
+    d.polygon([(6, 30), (w - 7, 30), (w - 20, 64), (20, 64)], fill=(38, 40, 54, 255))
+    for i in range(6):
+        y = 34 + i * 5
+        d.line([(14 + i * 2, y), (w - 15 - i * 2, y)], fill=(62, 66, 84, 220))
+    d.rectangle([0, 26, w - 1, 33], fill=(24, 26, 36, 255))
+    d.rectangle([8, 22, w - 9, 27], fill=(140, 118, 70, 255))
+    # 副顶
+    d.polygon([(int(w * 0.06), 66), (int(w * 0.40), 66), (int(w * 0.34), 90), (int(w * 0.10), 90)], fill=(40, 42, 58, 255))
+    d.polygon([(int(w * 0.60), 66), (int(w * 0.94), 66), (int(w * 0.90), 90), (int(w * 0.66), 90)], fill=(40, 42, 58, 255))
+    # 匾额
+    d.rectangle([w // 2 - 26, 68, w // 2 + 26, 96], fill=(26, 22, 30, 255))
+    d.rectangle([w // 2 - 23, 71, w // 2 + 23, 93], fill=(120, 34, 40, 255))
+    d.rectangle([w // 2 - 20, 75, w // 2 + 20, 89], fill=(198, 160, 80, 255))
+    return im
+
+
+def lm_bridge(w=340, h=170):
+    """人行天桥：横跨街道的钢桥 + 栏杆 + 灯笼。"""
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    D = (34, 34, 46, 255); DL = (58, 58, 76, 255)
+    deck = 54
+    d.rectangle([0, deck, w - 1, deck + 14], fill=D)
+    d.rectangle([0, deck, w - 1, deck + 1], fill=DL)
+    # 栏杆
+    d.rectangle([0, deck - 16, w - 1, deck - 14], fill=DL)
+    for x in range(6, w - 4, 20):
+        d.rectangle([x, deck - 16, x + 1, deck], fill=D)
+    d.line([(0, deck - 2), (w - 1, deck - 16)], fill=(44, 44, 58, 255), width=1)
+    # 桥墩
+    for x in (int(w * 0.12), int(w * 0.82)):
+        d.rectangle([x - 6, deck + 14, x + 6, h - 1], fill=D)
+        d.rectangle([x - 9, h - 14, x + 9, h - 1], fill=(24, 24, 34, 255))
+    # 悬挂灯笼
+    for i in range(4):
+        cx = int(w * 0.18) + i * int(w * 0.20)
+        d.line([(cx, deck + 14), (cx, deck + 20)], fill=(60, 56, 66, 255))
+        d.ellipse([cx - 5, deck + 20, cx + 5, deck + 32], fill=(196, 74, 62, 255))
+        d.rectangle([cx - 2, deck + 19, cx + 2, deck + 21], fill=(40, 34, 40, 255))
+    return im
+
+
+def lm_ruins(w=220, h=240):
+    """废墟：断裂的墙 + 钢筋 + 破幡。"""
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    B = (48, 44, 56, 255); BL = (72, 68, 82, 255)
+    top = [(0, 96), (40, 72), (78, 104), (120, 66), (158, 96), (196, 80), (w - 1, 100)]
+    d.polygon(top + [(w - 1, h - 1), (0, h - 1)], fill=B)
+    d.line(top, fill=BL, width=2)
+    # 砖缝
+    for y in range(110, h - 4, 12):
+        d.line([(4, y), (w - 5, y)], fill=(38, 36, 48, 160))
+    # 破窗
+    d.rectangle([28, 126, 66, 168], fill=(14, 12, 20, 255))
+    d.rectangle([100, 120, 132, 156], fill=(14, 12, 20, 255))
+    d.line([(28, 126), (66, 168)], fill=(30, 26, 34, 255))
+    # 钢筋
+    for (x0, y0) in ((52, 74), (130, 68), (176, 82)):
+        d.line([(x0, y0), (x0 + 4, y0 - 18)], fill=(96, 86, 78, 235), width=1)
+    # 破幡
+    d.polygon([(150, 100), (196, 104), (192, 150), (176, 138), (160, 152)], fill=(96, 30, 36, 235))
+    d.line([(150, 100), (196, 104)], fill=(180, 156, 96, 200), width=2)
+    return im
+
+
 def main():
     os.makedirs(OUT_BG, exist_ok=True)
     os.makedirs(OUT_SPR, exist_ok=True)
@@ -230,6 +335,11 @@ def main():
     props = {"prop_ac": prop_ac(52, 40), "prop_billboard": prop_billboard(104, 62),
              "prop_awning": prop_awning(88, 30), "prop_tank": prop_tank(62, 54),
              "fg_rail": fg_rail(128, 26), "fg_debris": fg_debris(46, 30)}
+    lms = {"lm_torii": lm_torii(), "lm_paifang": lm_paifang(),
+           "lm_bridge": lm_bridge(), "lm_ruins": lm_ruins()}
+    for nm, im in lms.items():
+        im.save(os.path.join(OUT_SPR, nm + ".png"))
+        print(nm, im.size)
     for nm, im in props.items():
         im.save(os.path.join(OUT_SPR, nm + ".png"))
         print(nm, im.size)
