@@ -12,15 +12,32 @@ ctx.imageSmoothingEnabled = false;
 canvas.width = W; canvas.height = H;
 
 const stage = document.getElementById('stage');
+const rotatedMQ = window.matchMedia('(orientation: portrait) and (pointer: coarse)');
 function fitCanvas() {
-  const vw = (stage && stage.clientWidth) || window.innerWidth;
-  const vh = (stage && stage.clientHeight) || window.innerHeight;
+  let vw, vh;
+  if (rotatedMQ.matches) {
+    // 竖屏旋转模式：stage 局部尺寸 = 竖屏高 × 竖屏宽
+    vw = stage.clientWidth || window.innerHeight;
+    vh = stage.clientHeight || window.innerWidth;
+  } else {
+    // iOS PWA 旋转后内外尺寸可能滞后（报旧值），取 stage 与文档的较小值防止画布被撑大裁切
+    vw = Math.min(stage.clientWidth || 1e9, document.documentElement.clientWidth || 1e9) || window.innerWidth;
+    vh = Math.min(stage.clientHeight || 1e9, document.documentElement.clientHeight || 1e9) || window.innerHeight;
+  }
   let s = Math.min(vw / W, vh / H);
   s = s >= 2 ? Math.floor(s) : Math.max(0.5, s);
   canvas.style.width = (W * s) + 'px';
   canvas.style.height = (H * s) + 'px';
 }
-window.addEventListener('resize', fitCanvas);
+function refitSoon() {
+  fitCanvas();
+  // iOS PWA 旋转后布局要几百毫秒才稳定，延迟补算几次把错尺寸纠正回来
+  for (const ms of [150, 400, 900, 1600]) setTimeout(fitCanvas, ms);
+}
+window.addEventListener('resize', refitSoon);
+window.addEventListener('orientationchange', refitSoon);
+window.addEventListener('pointerdown', fitCanvas, { passive: true });
+if (window.visualViewport) window.visualViewport.addEventListener('resize', refitSoon);
 
 /* ------------------------------------------------------------------ assets */
 const HERO_ANIMS = { idle: 4, run: 6, attack: 5, block: 3, jump: 4 };
