@@ -117,6 +117,7 @@ def main():
     print("stand head px", stand_head, "src head px", ref_head)
 
     def norm(im, target_head=stand_head):
+        # 参考图里的角色面朝左，游戏默认面朝右 -> 水平翻转
         hw = mask_width(im)
         if not hw or not target_head:
             s = STAND_H / im.height
@@ -127,7 +128,8 @@ def main():
         s = max(s, 10 / im.width)
         nw = max(1, round(im.width * s))
         nh = max(1, round(im.height * s))
-        return sharpen_quant(im.resize((nw, nh), Image.BOX))
+        out = im.resize((nw, nh), Image.BOX).transpose(Image.FLIP_LEFT_RIGHT)
+        return sharpen_quant(out)
 
     frames = {}
     frames["idle"] = [place(stand, 0), place(stand, -1), place(stand, -1), place(stand, 0)]
