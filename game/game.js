@@ -169,18 +169,23 @@ const particles = [], slashes = [], rings = [], charms = [], words = [], bagua =
 const ghosts = [];            // 赛博拖尾残影
 const ghostCache = new Map();
 
-function ghostSprite(key) {
-  let c = ghostCache.get(key);
+const GHOST_BUCKETS = 12;
+
+function ghostSprite(key, hue, gold) {
+  const bucket = gold ? -1 : Math.floor((((hue % 360) + 360) % 360) / (360 / GHOST_BUCKETS));
+  const ck = key + '|' + bucket;
+  let c = ghostCache.get(ck);
   if (c) return c;
   const src = spr(key);
   if (!src || !src.complete) return null;
   c = document.createElement('canvas');
   c.width = src.width; c.height = src.height;
   const g2 = c.getContext('2d');
-  // 烘成金色：去色 → 提饱和 → 微暖色相
-  g2.filter = 'sepia(1) saturate(2.8) brightness(1.45) hue-rotate(-8deg)';
+  g2.filter = gold
+    ? 'sepia(1) saturate(2.8) brightness(1.5) hue-rotate(-8deg)'      // 金色
+    : `hue-rotate(${bucket * (360 / GHOST_BUCKETS)}deg) saturate(1.9) brightness(1.25)`;
   g2.drawImage(src, 0, 0);
-  ghostCache.set(key, c);
+  ghostCache.set(ck, c);
   return c;
 }
 const shake = { t: 0, mag: 0 };
@@ -1100,37 +1105,46 @@ function render(dt) {
   }
 
   for (const b of bagua) drawBagua(b);
-  // —— 金色拖尾（时停时更亮、带柔光叠影）
+  // —— 拖尾：平时彩色残影；时停时发光金色
   const frameKey = heroFrame();
   for (const g of ghosts) {
     const k = 1 - g.t / g.life;
-    const hot = g.ts;
-    const main = ghostSprite(frameKey);
-    if (!main) continue;
-    ctx.save();
-    ctx.globalCompositeOperation = hot ? 'screen' : 'lighter';
-    ctx.translate(g.x, g.y);
-    if (g.facing < 0) ctx.scale(-1, 1);
-    if (hot) {
-      // 柔光叠影：两层错位金影
-      ctx.globalAlpha = 0.10 * k;
-      ctx.drawImage(main, -main.width / 2 - 2, -main.height);
-      ctx.drawImage(main, -main.width / 2 + 2, -main.height);
-      ctx.globalAlpha = 0.30 * k;
-      ctx.drawImage(main, -main.width / 2, -main.height);
-      // 尾部金色拉丝
-      ctx.globalAlpha = 0.32 * k;
-      ctx.strokeStyle = 'rgba(255, 214, 130, 0.9)';
-      ctx.lineWidth = 1.5;
+    if (g.ts) {
+      const gold = ghostSprite(frameKey, 0, true);
+      if (!gold) continue;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.translate(g.x, g.y);
+      if (g.facing < 0) ctx.scale(-1, 1);
+      // 外发光：放大一圈的低透明度金影
+      ctx.save();
+      ctx.globalAlpha = 0.16 * k;
+      ctx.scale(1.22, 1.22);
+      ctx.drawImage(gold, -gold.width / 2, -gold.height);
+      ctx.restore();
+      // 本体
+      ctx.globalAlpha = 0.34 * k;
+      ctx.drawImage(gold, -gold.width / 2, -gold.height);
+      // 金色拉丝
+      ctx.globalAlpha = 0.34 * k;
+      ctx.strokeStyle = 'rgba(255, 214, 130, 0.95)';
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
       ctx.moveTo(-g.facing * 10, -6);
-      ctx.lineTo(-g.facing * (26 + 34 * k), -6);
+      ctx.lineTo(-g.facing * (26 + 36 * k), -6);
       ctx.stroke();
+      ctx.restore();
     } else {
-      ctx.globalAlpha = 0.36 * k;
-      ctx.drawImage(main, -main.width / 2, -main.height);
+      const im = ghostSprite(frameKey, g.hue, false);
+      if (!im) continue;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = 0.34 * k;
+      ctx.translate(g.x, g.y);
+      if (g.facing < 0) ctx.scale(-1, 1);
+      ctx.drawImage(im, -im.width / 2, -im.height);
+      ctx.restore();
     }
-    ctx.restore();
   }
   if (!player.dead) { shadow(player.x, player.y, 30); drawPlayer(); }
 
