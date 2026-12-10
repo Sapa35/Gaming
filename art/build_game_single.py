@@ -43,7 +43,7 @@ def collect():
         items["lm_" + k] = os.path.join(ASSETS, "sprites", "lm_" + k + ".png")
     for i in range(3):
         items["ult_atk_%d" % i] = os.path.join(ASSETS, "sprites", "ult_atk_%d.png" % i)
-    items["ult_sword"] = os.path.join(ASSETS, "sprites", "ult_sword.png")
+    items["ult_idle"] = os.path.join(ASSETS, "sprites", "ult_idle.png")
     items["fx_sky"] = os.path.join(ASSETS, "sprites", "fx_sky.png")
     for k in ("rail", "debris"):
         items["fg_" + k] = os.path.join(ASSETS, "sprites", "fg_" + k + ".png")

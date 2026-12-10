@@ -113,7 +113,7 @@ for (const k of ['bg_a', 'bg_b', 'bg_c']) loadImg(k, 'assets/sprites/' + k + '.p
 for (const k of ['ac', 'billboard', 'awning', 'tank']) loadImg('prop_' + k, 'assets/sprites/prop_' + k + '.png');
 loadImg('fx_sky', 'assets/sprites/fx_sky.png');
 for (let i = 0; i < 3; i++) loadImg('ult_atk_' + i, 'assets/sprites/ult_atk_' + i + '.png');
-loadImg('ult_sword', 'assets/sprites/ult_sword.png');
+loadImg('ult_idle', 'assets/sprites/ult_idle.png');
 for (const k of ['rail', 'debris']) loadImg('fg_' + k, 'assets/sprites/fg_' + k + '.png');
 for (const k of ['mid_b1','mid_b2','mid_b3','mid_b4','mid_b5','mid_b6']) loadImg(k, 'assets/sprites/' + k + '.png');
 
@@ -1007,12 +1007,11 @@ function ultFrame() {
   const p = player;
   if (p.state === 'attack') {
     const k = 1 - p.attackT / 0.30;
-    if (k < 0.35) return 'ult_atk_0';
-    if (k < 0.75) return 'ult_atk_1';
+    if (k < 0.32) return 'ult_atk_0';
+    if (k < 0.72) return 'ult_atk_1';
     return 'ult_atk_2';
   }
-  if (Math.abs(p.vx) > 14) return 'ult_atk_1';
-  return 'ult_atk_2';
+  return 'ult_idle';
 }
 
 function drawUlt() {
@@ -1020,39 +1019,26 @@ function drawUlt() {
   const im = spr(ultFrame());
   if (!im || !im.complete) return;
   const pulse = 0.86 + 0.14 * Math.sin(t * 4);
-  const sc = 0.62;                       // 高度约 104px，与 Boss 同量级
+  const sc = 0.82;                       // 高度约 138px，明显大于 Boss
   const w = im.width * sc, h = im.height * sc;
   const x = player.x, y = player.y + 4;
 
   ctx.save();
-  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalCompositeOperation = 'source-over';
   // 光晕
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
   const g = ctx.createRadialGradient(x, y - h * 0.55, 8, x, y - h * 0.55, h * 0.85);
   g.addColorStop(0, `rgba(255,206,110,${0.22 * pulse})`);
   g.addColorStop(1, 'rgba(255,170,60,0)');
   ctx.fillStyle = g;
   ctx.beginPath(); ctx.arc(x, y - h * 0.55, h * 0.85, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
   // 巨像本体（沿玩家朝向镜像）
   ctx.globalAlpha = 0.82 * pulse;
   ctx.translate(x, y);
   if (player.facing > 0) ctx.scale(-1, 1);   // 贴图朝左，向右时镜像
   ctx.drawImage(im, -w / 2, -h, w, h);
-  ctx.restore();
-}
-
-function drawUltSword() {
-  if (ult.swordT <= 0) return;            // 平时的剑已画在真身贴图里
-  const im = spr('ult_sword');
-  if (!im || !im.complete) return;
-  const sw = ult.swordT / 0.3;
-  const ang = -0.75 + (1 - sw) * 1.7;      // 挥砍弧线
-  ctx.save();
-  ctx.translate(player.x + player.facing * 10, player.y - 46);
-  ctx.scale(player.facing, 1);
-  ctx.rotate(ang);
-  ctx.globalCompositeOperation = 'lighter';
-  ctx.globalAlpha = 0.92;
-  ctx.drawImage(im, -10, -im.height / 2);
   ctx.restore();
 }
 
@@ -1638,7 +1624,7 @@ function render(dt) {
   }
   if (ult.active) drawUlt();
   if (!player.dead) { shadow(player.x, player.y, 30); drawPlayer(); }
-  if (ult.active) drawUltSword();
+
 
   for (const s of slashes) {
     if (s.delay > 0) continue;
