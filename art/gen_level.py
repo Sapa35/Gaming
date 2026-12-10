@@ -65,7 +65,7 @@ def panel(seed, focal="temple"):
     base.alpha_composite(gw.street())
     base.alpha_composite(gw.light_spill())
     # 不加 rain/foreground：雨和暗角由游戏运行时绘制，平铺时会露出边框
-    return gw.post(base)
+    return base
 
 
 def roof_platform(width, seed=7, tall=48):
@@ -406,15 +406,49 @@ def fg_rail_broken(w=320, h=54, seed=7):
     return im
 
 
+def fg_rail_broken2(w=340, h=78, seed=9):
+    """破败围栏：高、粗、带斜向弯曲与断口"""
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    rnd = random.Random(seed)
+    dark = (7, 5, 12, 255)
+    # 上下横杆，按折线画（带斜度）
+    for (y0, th) in ((10, 8), (40, 9), (h - 26, 8)):
+        pts = [(0, y0 + rnd.randint(-3, 3))]
+        x = 0
+        while x < w:
+            x += rnd.randint(40, 90)
+            pts.append((min(w, x), y0 + rnd.randint(-6, 8)))
+        for i in range(len(pts) - 1):
+            d.line([pts[i], pts[i + 1]], fill=dark, width=th)
+    # 立柱：倾斜、高低不一
+    x = 0
+    while x < w - 8:
+        vw = rnd.randint(8, 13)
+        lean = rnd.uniform(-0.28, 0.28)
+        top = rnd.choice([0, rnd.randint(0, 18), rnd.randint(10, 34)])
+        d.polygon([(x, h), (x + vw, h), (x + vw + lean * h, top), (x + lean * h, top)], fill=dark)
+        x += vw + rnd.randint(16, 34)
+    # 两处大断口（挖空）
+    for _ in range(2):
+        cx = rnd.randint(30, w - 70)
+        cw = rnd.randint(18, 34)
+        d.polygon([(cx, 0), (cx + cw, 0), (cx + cw + rnd.randint(-14, 14), h), (cx + rnd.randint(-14, 14), h)], fill=(0, 0, 0, 0))
+    return im
+
+
 def main():
     os.makedirs(OUT_BG, exist_ok=True)
     os.makedirs(OUT_SPR, exist_ok=True)
     for name, seed, focal in (("bg_a", 11, "temple"), ("bg_b", 27, "shop"), ("bg_c", 43, "alley")):
-        im = panel(seed, focal).convert("RGB")
+        im = panel(seed, focal)
         # 背景：轻度虚化 + 压暗，和清晰的中景拉开层次
-        im = im.filter(ImageFilter.GaussianBlur(0.85))
-        im = ImageEnhance.Brightness(im).enhance(0.76)
-        im = ImageEnhance.Color(im).enhance(0.9)
+        a = im.split()[3]
+        rgb = im.convert("RGB").filter(ImageFilter.GaussianBlur(0.85))
+        rgb = ImageEnhance.Brightness(rgb).enhance(0.76)
+        rgb = ImageEnhance.Color(rgb).enhance(0.9)
+        im = rgb.convert("RGBA")
+        im.putalpha(a.point(lambda v: v))
         im.save(os.path.join(OUT_BG, name + ".png"))
         print(name, im.size)
     for w in (96, 128, 160, 192):
@@ -422,7 +456,7 @@ def main():
         p.save(os.path.join(OUT_SPR, "platform_%d.png" % w))
         print("platform_%d" % w, p.size)
     sky_layer().save(os.path.join(OUT_BG, "fx_sky.png"))
-    fg_rail_broken(320, 54).save(os.path.join(OUT_SPR, "fg_rail.png"))
+    fg_rail_broken2(340, 78).save(os.path.join(OUT_SPR, "fg_rail.png"))
 
     print("moon + fg ok")
     props = {"prop_ac": prop_ac(52, 40), "prop_billboard": prop_billboard(104, 62),

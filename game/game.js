@@ -204,9 +204,9 @@ for (const b of MID_BUILDINGS) {
 
 // 前景装饰：只在画面底部一带出现，绝不遮挡角色
 const FOREGROUND = [
-  { x: 300, kind: 'rail' }, { x: 900, kind: 'debris' }, { x: 1300, kind: 'rail' },
-  { x: 1750, kind: 'debris' }, { x: 2150, kind: 'rail' }, { x: 2600, kind: 'debris' },
-  { x: 3050, kind: 'rail' }, { x: 3450, kind: 'debris' },
+  { x: 200, kind: 'rail' }, { x: 760, kind: 'rail' }, { x: 1320, kind: 'rail' },
+  { x: 1880, kind: 'rail' }, { x: 2440, kind: 'rail' }, { x: 3000, kind: 'rail' },
+  { x: 3520, kind: 'rail' },
 ];
 function rectsOverlap(a, b) {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
