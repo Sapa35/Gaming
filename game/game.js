@@ -223,7 +223,7 @@ function charm(x, y, n = 1, spread = 60, up = 120) {
   }
 }
 function banishWord(x, y) {
-  words.push({ x, y, t: 0, life: 1.60 });
+  words.push({ x, y, t: 0, life: 1.35 });
 }
 function addShake(mag) { shake.mag = Math.max(shake.mag, mag); shake.t = 0.22; }
 
@@ -821,7 +821,7 @@ function drawWords() {
   for (const w of words) {
     const k = w.t / w.life;
     // 30% 起开始自下而上燃烧；用 clip 直接裁掉烧过的部分（不依赖像素擦除，绝无残留）
-    const burn = k < 0.55 ? 0 : (k - 0.55) / 0.45;
+    const burn = k < 0.52 ? 0 : (k - 0.52) / 0.48;
     let front = TH;
     if (burn > 0) {
       front = TH * (1 - burn);
