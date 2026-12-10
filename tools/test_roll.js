@@ -40,7 +40,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const before = await ev('JSON.stringify({x: Math.round(player.x), state: player.state})');
 
   // 按 K 翻滚
-  await ev("window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyK'}))");
+  await ev("window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyL'}))");
   await ev('DBG.step(0.06)');
   const mid = await ev('JSON.stringify({x: Math.round(player.x), state: player.state, iframes: +player.iframes.toFixed(2), hp: player.hp})');
 
@@ -50,7 +50,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const afterHurt = await ev('JSON.stringify({hp: player.hp, dead: player.dead})');
 
   // 翻滚结束
-  await ev("window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyK'}))");
+  await ev("window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyL'}))");
   for (let i = 0; i < 10; i++) await ev('DBG.step(0.05)');
   const end = await ev('JSON.stringify({x: Math.round(player.x), state: player.state, cd: +player.rollCd.toFixed(2)})');
 

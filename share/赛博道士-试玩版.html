@@ -287,7 +287,10 @@ const keys = {};
 const KEYMAP = {
   ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
   ArrowUp: 'jump', KeyW: 'jump', ArrowDown: 'down', KeyS: 'down',
-  KeyJ: 'attack', KeyK: 'roll', ShiftLeft: 'roll', Space: 'stop', KeyL: 'stop',
+  KeyK: 'jump',                       // K = 跳跃
+  KeyJ: 'attack',
+  KeyL: 'roll', ShiftLeft: 'roll',    // L = 翻滚
+  Space: 'stop',
   KeyR: 'restart', Enter: 'start'
 };
 addEventListener('keydown', e => {
@@ -1131,8 +1134,8 @@ function drawOverlay() {
     ctx.fillStyle = '#f2eee6'; ctx.font = 'bold 26px monospace';
     ctx.fillText('赛博道士 · 清场', W / 2, 108);
     ctx.font = '11px monospace'; ctx.fillStyle = '#8fe9ff';
-    ctx.fillText('移动 ← → / A D      跳跃 ↑ / W（二段跳）', W / 2, 154);
-    ctx.fillText('攻击 J（可弹反子弹）      格挡 K      时停 空格 / L', W / 2, 172);
+    ctx.fillText('移动 ← → / A D      跳跃 K（二段跳）', W / 2, 154);
+    ctx.fillText('攻击 J（可弹反子弹）      翻滚 L      时停 空格', W / 2, 172);
     ctx.fillStyle = '#ffd9a0';
     ctx.fillText('一刀必杀：你也一样 · 清空三波即通关', W / 2, 200);
     ctx.fillStyle = '#6f6880';
