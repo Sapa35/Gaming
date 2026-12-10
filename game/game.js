@@ -338,13 +338,16 @@ function updatePlayer(dt) {
   // 赛博拖尾：移动时每 35ms 留一道变色残影
   player.trailT = (player.trailT || 0) - dt;
   if (Math.abs(player.vx) > 70 && player.trailT <= 0) {
-    player.trailT = 0.035;
+    // 时停时：更密、更长寿、色相变化更快
+    const tsOn = ts.active;
+    player.trailT = tsOn ? 0.055 : 0.035;
     ghosts.push({
       x: player.x, y: player.y, facing: player.facing,
-      t: 0, life: 0.30,
-      hue: (clock * 300 + Math.random() * 40) % 360
+      t: 0, life: tsOn ? 0.55 : 0.30,
+      hue: (clock * (tsOn ? 620 : 300) + Math.random() * 40) % 360,
+      ts: tsOn
     });
-    if (ghosts.length > 24) ghosts.shift();
+    if (ghosts.length > (tsOn ? 16 : 24)) ghosts.shift();
   }
 
   if (player.onGround && Math.abs(player.vx) > 90) {
@@ -845,7 +848,7 @@ function drawWords() {
       const halfW = (TW * sc) / 2;
       const fade = 1 - burn * 0.55;
       ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalCompositeOperation = hot ? 'screen' : 'lighter';
       const n = 7;
       for (let i = 0; i < n; i++) {
         const t = i / (n - 1);
@@ -1069,19 +1072,50 @@ function render(dt) {
   }
 
   for (const b of bagua) drawBagua(b);
-  // —— 赛博拖尾：色相流动的残影
-  for (const g of ghosts) {
-    const k = 1 - g.t / g.life;
-    const im = spr(heroFrame());
-    if (!im || !im.complete) continue;
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = 0.34 * k;
-    ctx.filter = `hue-rotate(${g.hue.toFixed(0)}deg) saturate(1.9) brightness(1.25)`;
-    ctx.translate(g.x, g.y);
-    if (g.facing < 0) ctx.scale(-1, 1);
-    ctx.drawImage(im, -im.width / 2, -im.height);
-    ctx.restore();
+  // —— 赛博拖尾：色相流动的残影（时停时叠加色散与光束）
+  const ghostIm = spr(heroFrame());
+  if (ghostIm && ghostIm.complete) {
+    for (const g of ghosts) {
+      const k = 1 - g.t / g.life;
+      const hot = g.ts;
+      ctx.save();
+      ctx.globalCompositeOperation = hot ? 'screen' : 'lighter';
+      ctx.translate(g.x, g.y);
+      if (g.facing < 0) ctx.scale(-1, 1);
+
+      if (hot) {
+        // 色散：红/青双向偏移
+        for (const [off, hue, al] of [[-2, g.hue, 0.12], [2, g.hue + 180, 0.12]]) {
+          ctx.save();
+          ctx.globalAlpha = al * k;
+          ctx.filter = `hue-rotate(${hue.toFixed(0)}deg) saturate(2.4) brightness(1.5)`;
+          ctx.drawImage(ghostIm, -ghostIm.width / 2 + off, -ghostIm.height);
+          ctx.restore();
+        }
+        // 主残影（更亮）
+        ctx.save();
+        ctx.globalAlpha = 0.26 * k;
+        ctx.filter = `hue-rotate(${g.hue.toFixed(0)}deg) saturate(2.2) brightness(1.6)`;
+        ctx.drawImage(ghostIm, -ghostIm.width / 2, -ghostIm.height);
+        ctx.restore();
+        // 底部光束拉丝
+        ctx.save();
+        ctx.globalAlpha = 0.26 * k;
+        ctx.strokeStyle = `hsl(${g.hue.toFixed(0)}, 100%, 70%)`;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-g.facing * 10, -6);
+        ctx.lineTo(-g.facing * (26 + 34 * k), -6);
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        ctx.globalAlpha = 0.34 * k;
+        ctx.filter = `hue-rotate(${g.hue.toFixed(0)}deg) saturate(1.9) brightness(1.25)`;
+        ctx.drawImage(ghostIm, -ghostIm.width / 2, -ghostIm.height);
+      }
+      ctx.restore();
+    }
+    ctx.filter = 'none';
   }
   if (!player.dead) { shadow(player.x, player.y, 30); drawPlayer(); }
 
@@ -1235,6 +1269,17 @@ function update(dt) {
     if (s.delay > 0) { s.delay -= dt; continue; }
     s.t += dt * (ts.active ? 0.4 : 1);
     if (s.t >= s.dur) slashes.splice(i, 1);
+  }
+  if (ts.active && Math.abs(player.vx) > 60 && Math.random() < 0.55) {
+    particles.push({
+      x: player.x - player.facing * (10 + Math.random() * 18),
+      y: player.y - 6 - Math.random() * 40,
+      vx: -player.facing * (30 + Math.random() * 70),
+      vy: (Math.random() - 0.5) * 40,
+      life: 0.25 + Math.random() * 0.3, max: 0.55,
+      col: `hsl(${(clock * 620 + Math.random() * 120) % 360}, 100%, 72%)`,
+      r: 1 + Math.random() * 1.6, g: 0
+    });
   }
   for (let i = ghosts.length - 1; i >= 0; i--) {
     const g = ghosts[i];
