@@ -35,7 +35,7 @@ def wrap_layer(layer, dx):
 def panel(seed, focal="temple"):
     random.seed(seed)
     np.random.seed(seed & 0xFFFF)
-    base = gw.sky(moon=False)   # 月亮由游戏单独绘制，平铺时不会重复
+    base = gw.new(W, H)         # 透明底：天空与月亮单独一层，好让建筑遮住月亮
     base.alpha_composite(gw.far_city())
 
     apt = gw.apartments()
@@ -366,6 +366,46 @@ def fg_spikes(w=70, h=40):
     return im
 
 
+def sky_layer():
+    """天空渐变 + 左侧月亮（建筑会盖住它，形成遮挡）"""
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 255))
+    d = ImageDraw.Draw(im)
+    top = (16, 12, 36); mid = (38, 22, 62); hor = (104, 52, 82)
+    for y in range(H):
+        t = y / (H - 1)
+        if t < 0.52:
+            k = (t / 0.52) ** 0.85; c = tuple(int(top[i] + (mid[i] - top[i]) * k) for i in range(3))
+        else:
+            k = ((t - 0.52) / 0.48) ** 1.7; c = tuple(int(mid[i] + (hor[i] - mid[i]) * k) for i in range(3))
+        d.line([(0, y), (W, y)], fill=c)
+    m = moon_sprite(150)
+    mx, my = int(W * 0.28), 52
+    im.alpha_composite(m, (mx - m.width // 2, my - m.height // 2))
+    return im
+
+
+def fg_rail_broken(w=320, h=54, seed=7):
+    """破败围栏：粗、高、不规则断口"""
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    rnd = random.Random(seed)
+    dark = (7, 5, 12, 255)
+    # 上下两道横杆（断口随机）
+    d.rectangle([0, 6, w - 1, 13], fill=dark)
+    d.rectangle([0, 34, w - 1, 41], fill=dark)
+    for _ in range(rnd.randint(2, 4)):
+        cx = rnd.randint(20, w - 40)
+        d.rectangle([cx, 0, cx + rnd.randint(14, 30), h], fill=(0, 0, 0, 0))
+    # 立柱，高度不齐
+    x = 0
+    while x < w - 6:
+        vw = rnd.randint(7, 11)
+        vh = rnd.choice([h, h - rnd.randint(4, 16), h - rnd.randint(12, 26)])
+        d.rectangle([x, h - vh, x + vw, h], fill=dark)
+        x += vw + rnd.randint(14, 26)
+    return im
+
+
 def main():
     os.makedirs(OUT_BG, exist_ok=True)
     os.makedirs(OUT_SPR, exist_ok=True)
@@ -381,9 +421,9 @@ def main():
         p = roof_platform(w, seed=w + 3)
         p.save(os.path.join(OUT_SPR, "platform_%d.png" % w))
         print("platform_%d" % w, p.size)
-    moon_sprite(120).save(os.path.join(OUT_SPR, "fx_moon.png"))
-    fg_bar(260, 18).save(os.path.join(OUT_SPR, "fg_rail.png"))
-    fg_spikes(70, 40).save(os.path.join(OUT_SPR, "fg_debris.png"))
+    sky_layer().save(os.path.join(OUT_BG, "fx_sky.png"))
+    fg_rail_broken(320, 54).save(os.path.join(OUT_SPR, "fg_rail.png"))
+
     print("moon + fg ok")
     props = {"prop_ac": prop_ac(52, 40), "prop_billboard": prop_billboard(104, 62),
              "prop_awning": prop_awning(88, 30), "prop_tank": prop_tank(62, 54)}

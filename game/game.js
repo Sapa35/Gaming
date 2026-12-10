@@ -108,7 +108,7 @@ loadImg('fg', 'assets/fg_near.png');
 loadImg('talisman', 'assets/talisman.png');
 for (const k of ['bg_a', 'bg_b', 'bg_c']) loadImg(k, 'assets/sprites/' + k + '.png');
 for (const k of ['ac', 'billboard', 'awning', 'tank']) loadImg('prop_' + k, 'assets/sprites/prop_' + k + '.png');
-loadImg('fx_moon', 'assets/sprites/fx_moon.png');
+loadImg('fx_sky', 'assets/sprites/fx_sky.png');
 for (const k of ['rail', 'debris']) loadImg('fg_' + k, 'assets/sprites/fg_' + k + '.png');
 for (const k of ['mid_b1','mid_b2','mid_b3','mid_b4','mid_b5','mid_b6']) loadImg(k, 'assets/sprites/' + k + '.png');
 
@@ -861,17 +861,9 @@ function botFrame(e) {
   return `enemy_${t}_idle_${Math.floor(e.t * 6) % 4}`;
 }
 
-function drawMoon() {
-  // 月亮在左侧天空（背景板之前绘制，所以会被背景压在后面）
-  const im = spr('fx_moon');
-  if (!im || !im.complete) return;
-  const mx = W * 0.22 + Math.sin(clock * 0.08) * 10;
-  ctx.globalAlpha = 0.95;
-  ctx.drawImage(im, mx - im.width / 2, 18);
-  ctx.globalAlpha = 1;
-}
-
 function drawLevelBg() {
+  const sky = spr('fx_sky');
+  if (sky && sky.complete) ctx.drawImage(sky, 0, 0);
   const pick = i => LEVEL_BG[((i % LEVEL_BG.length) + LEVEL_BG.length) % LEVEL_BG.length];
 
   // 远景建筑：0.55 视差，只画地面以上
@@ -884,8 +876,6 @@ function drawLevelBg() {
     ctx.drawImage(im, 0, 0, W, GROUND, px, 0, W, GROUND);
     drawSeamPillar(px);
   }
-
-  drawMoon();   // 画在远景建筑之上、街面之下：落在天空区，像在楼后面
 
   // 近景街面：1:1 跟随世界，和主角脚下完全同步
   const n0 = Math.floor(camX / W) - 1;
@@ -1030,8 +1020,7 @@ function drawForeground() {
     const im = spr('fg_' + f.kind);
     if (!im || !im.complete) continue;
     ctx.globalAlpha = 1;
-    if (f.kind === 'rail') ctx.drawImage(im, Math.round(f.x * 1.1), H - im.height);
-    else ctx.drawImage(im, Math.round(f.x), H - im.height);
+    ctx.drawImage(im, Math.round(f.x), H - im.height + 4);
   }
 }
 
