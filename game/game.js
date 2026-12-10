@@ -312,7 +312,7 @@ function updatePlayer(dt) {
   // attack hitbox: kills enemies AND deflects bullets
   if (player.state === 'attack' && player.attackT > 0.10 && player.attackT < 0.22) {
     const hb = { x: player.facing > 0 ? player.x + 2 : player.x - 2 - 52,
-                 y: player.y - 48, w: 52, h: 46 };
+                 y: player.y - 62, w: 52, h: 60 };
     for (const e of enemies) {
       if (e.dead || player.hitSet.has(e)) continue;
       if (rectsOverlap(hb, e.box())) { player.hitSet.add(e); hitEnemy(e, 1, player.facing); }
@@ -380,7 +380,7 @@ const BOT = {
 function spawnEnemy(type, x) {
   const c = BOT[type];
   enemies.push({
-    type, x, y: type === 'drone' ? 150 : GROUND, vx: 0, vy: 0,
+    type, x, y: type === 'drone' ? 250 : GROUND, vx: 0, vy: 0,
     w: c.w, h: c.h, hp: 1, spd: c.spd, facing: -1, state: 'idle', t: 0,
     cd: 0.5 + Math.random() * 0.5, dead: false, deathT: 0, hitT: 0, bob: Math.random() * 6,
     box() { return { x: this.x - this.w / 2, y: this.y - this.h, w: this.w, h: this.h }; }

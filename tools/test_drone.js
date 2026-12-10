@@ -66,6 +66,17 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const after = await ev('projectiles.length');
   console.log('projectiles before/after one shot:', before, after, '=> delta', after - before);
 
+  // 可击中性：站在地面攻击，无人机应被击杀
+  await ev('DBG.killAll()');
+  await ev("DBG.spawn('drone', player.x + 40)");
+  await ev('DBG.step(0.1)');
+  const alive0 = await ev("enemies.filter(e=>e.type==='drone'&&!e.dead).length");
+  await ev("window.dispatchEvent(new KeyboardEvent('keydown',{code:'KeyJ'}))");
+  await ev("window.dispatchEvent(new KeyboardEvent('keyup',{code:'KeyJ'}))");
+  for (let i = 0; i < 6; i++) await ev('DBG.step(0.05)');
+  const alive1 = await ev("enemies.filter(e=>e.type==='drone'&&!e.dead).length");
+  console.log('ground attack kills drone:', alive0, '->', alive1);
+
   console.log('ERRORS', await ev('JSON.stringify(DBG.errors)'));
   ws.close(); proc.kill(); process.exit(0);
 })().catch(e => { console.log('FAIL', e.message); process.exit(1); });
