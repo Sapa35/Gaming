@@ -75,96 +75,78 @@ def sleeve(img, sh, el, hand, back=False):
 
 # ---------------------------------------------------------------- head (the point)
 def head(img, hx, hy):
-    """128px profile head: silhouette first, then planes, then features."""
-    U2 = U
+    """Front-facing head, per reference:
+       black hat + red band + long thin wings, dark-red mask, big yellow eyes,
+       angry brows, two fangs, black beard."""
+    # ---------- thin wings (展脚) at red-band level
+    rect(img, hx - 22, hy - 11, hx - 11, hy - 9, (22, 18, 28))
+    rect(img, hx + 11, hy - 11, hx + 22, hy - 9, (22, 18, 28))
+    px(img, hx - 22, hy - 11, (52, 44, 66))
+    px(img, hx + 21, hy - 11, (52, 44, 66))
 
-    # ---------- hat wing (trails back-left)
-    rect(img, hx - 16 * U2, hy - 10 * U2, hx - 6 * U2, hy - 8 * U2, (24, 20, 30))
-    rect(img, hx - 16 * U2, hy - 10 * U2, hx - 15 * U2, hy - 8 * U2, (54, 46, 68))
-    px(img, hx - 16 * U2, hy - 11 * U2, GOLD)
+    # ---------- hat: flat-top trapezoid + red band
+    poly(img, [(hx - 9, hy - 19), (hx + 9, hy - 19), (hx + 10, hy - 12),
+               (hx - 10, hy - 12)], (40, 34, 52))
+    poly(img, [(hx - 9, hy - 19), (hx + 9, hy - 19), (hx + 9, hy - 17),
+               (hx - 9, hy - 17)], (66, 58, 82))
+    rect(img, hx - 10, hy - 13, hx + 10, hy - 11, RED)
+    rect(img, hx - 10, hy - 12, hx + 10, hy - 12, RED_L)
 
-    # ---------- hat: dome + red band + brim
-    poly(img, [(hx - 8 * U2, hy - 8 * U2), (hx - 7 * U2, hy - 13 * U2),
-               (hx - 2 * U2, hy - 15 * U2), (hx + 4 * U2, hy - 14 * U2),
-               (hx + 7 * U2, hy - 9 * U2)], (46, 40, 58))
-    poly(img, [(hx - 7 * U2, hy - 13 * U2), (hx - 2 * U2, hy - 15 * U2),
-               (hx + 4 * U2, hy - 14 * U2), (hx + 2 * U2, hy - 12 * U2),
-               (hx - 3 * U2, hy - 12 * U2)], (78, 70, 96))
-    rect(img, hx - 7 * U2, hy - 11 * U2, hx + 6 * U2, hy - 9 * U2, RED)
-    rect(img, hx - 7 * U2, hy - 10 * U2, hx + 6 * U2, hy - 10 * U2, RED_L)
-    rect(img, hx - 8 * U2, hy - 9 * U2, hx + 7 * U2, hy - 8 * U2, (28, 24, 36))
+    # ---------- side horns (small, pointed, red)
+    poly(img, [(hx - 10, hy - 10), (hx - 15, hy - 14), (hx - 9, hy - 8)], MASK_D)
+    poly(img, [(hx - 10, hy - 10), (hx - 14, hy - 13), (hx - 10, hy - 9)], (186, 62, 58))
+    poly(img, [(hx + 10, hy - 10), (hx + 15, hy - 14), (hx + 9, hy - 8)], MASK_D)
+    poly(img, [(hx + 10, hy - 10), (hx + 14, hy - 13), (hx + 10, hy - 9)], (160, 48, 48))
 
-    # ---------- horns: curved, rising from the mask's top corners
-    poly(img, [(hx - 7 * U2, hy - 8 * U2), (hx - 11 * U2, hy - 15 * U2),
-               (hx - 6 * U2, hy - 12 * U2), (hx - 3 * U2, hy - 8 * U2)], MASK_D)
-    poly(img, [(hx - 7 * U2, hy - 9 * U2), (hx - 10 * U2, hy - 14 * U2),
-               (hx - 6 * U2, hy - 11 * U2)], (176, 66, 60))
-    px(img, hx - 11 * U2, hy - 15 * U2, (214, 130, 112))
-    poly(img, [(hx + 5 * U2, hy - 8 * U2), (hx + 8 * U2, hy - 13 * U2),
-               (hx + 7 * U2, hy - 8 * U2)], (88, 12, 22))
-
-    # ---------- mask silhouette (profile, nose to the right)
-    face = [
-        (hx - 8 * U2, hy - 7 * U2),   # top back
-        (hx + 4 * U2, hy - 8 * U2),   # top front
-        (hx + 8 * U2, hy - 5 * U2),   # brow ridge
-        (hx + 9 * U2, hy - 2 * U2),   # nose bridge
-        (hx + 10 * U2, hy),           # nose tip
-        (hx + 8 * U2, hy + 1 * U2),   # under nose
-        (hx + 9 * U2, hy + 3 * U2),   # lip
-        (hx + 6 * U2, hy + 5 * U2),   # chin
-        (hx - 1 * U2, hy + 6 * U2),   # jaw
-        (hx - 7 * U2, hy + 4 * U2),   # jaw back
-        (hx - 9 * U2, hy - 1 * U2),   # cheek back
+    # ---------- mask: rounded top, tapered chin
+    mask_pts = [
+        (hx - 8, hy - 11), (hx + 8, hy - 11), (hx + 10, hy - 8),
+        (hx + 10, hy + 1), (hx + 6, hy + 7), (hx + 2, hy + 10),
+        (hx - 2, hy + 10), (hx - 6, hy + 7), (hx - 10, hy + 1),
+        (hx - 10, hy - 8),
     ]
-    poly(img, face, MASK)
+    poly(img, mask_pts, MASK)
 
-    # planes: light from upper-left, shadow on the far cheek
-    poly(img, [(hx - 8 * U2, hy - 7 * U2), (hx + 4 * U2, hy - 8 * U2),
-               (hx + 6 * U2, hy - 4 * U2), (hx - 6 * U2, hy - 3 * U2)], MASK_L)
-    poly(img, [(hx + 6 * U2, hy - 3 * U2), (hx + 9 * U2, hy - 2 * U2),
-               (hx + 8 * U2, hy + 3 * U2), (hx + 5 * U2, hy + 2 * U2)], (206, 66, 58))
-    poly(img, [(hx - 9 * U2, hy - 1 * U2), (hx - 3 * U2, hy + 1 * U2),
-               (hx - 2 * U2, hy + 6 * U2), (hx - 7 * U2, hy + 4 * U2)], MASK_D)
-    # nose highlight
-    poly(img, [(hx + 9 * U2, hy - 1 * U2), (hx + 10 * U2, hy),
-               (hx + 9 * U2, hy + 1 * U2)], (250, 176, 150))
+    # planes: dark temples/jaw, warm centre
+    rect(img, hx - 11, hy - 6, hx - 9, hy + 5, MASK_D)
+    rect(img, hx + 9, hy - 6, hx + 11, hy + 5, MASK_D)
+    rect(img, hx - 6, hy - 10, hx + 6, hy - 8, MASK_L)
+    # cheek shading
+    rect(img, hx - 8, hy + 3, hx - 6, hy + 6, MASK_D)
+    rect(img, hx + 6, hy + 3, hx + 8, hy + 6, MASK_D)
 
-    # ---------- gold filigree on the forehead
-    for (dx, dy, c) in ((-4, -6, GOLD), (-3, -5, GOLD), (-2, -5, GOLD_L),
-                        (-3, -4, GOLD), (-1, -4, GOLD), (-4, -4, GOLD_D),
-                        (-2, -3, GOLD), (0, -4, GOLD)):
-        px(img, hx + dx * U2, hy + dy * U2, c)
+    # ---------- brows: thick, angled down toward the nose
+    poly(img, [(hx - 10, hy - 8), (hx - 1, hy - 6), (hx - 1, hy - 4),
+               (hx - 10, hy - 6)], INK)
+    poly(img, [(hx + 10, hy - 8), (hx + 1, hy - 6), (hx + 1, hy - 4),
+               (hx + 10, hy - 6)], INK)
 
-    # ---------- brow: thick, angled down toward the nose
-    poly(img, [(hx + 1 * U2, hy - 5 * U2), (hx + 8 * U2, hy - 4 * U2),
-               (hx + 8 * U2, hy - 3 * U2), (hx + 1 * U2, hy - 4 * U2)], INK)
+    # ---------- eyes: big, yellow, black pupil, white glint
+    for sx in (-1, 1):
+        ex = hx + sx * 5
+        rect(img, ex - 3, hy - 4, ex + 3, hy + 1, INK)
+        rect(img, ex - 3, hy - 3, ex + 3, hy, EYE)
+        px(img, ex + sx * 2, hy - 2, INK)
+        px(img, ex + sx * 2, hy - 1, INK)
+        px(img, ex - sx, hy - 3, (255, 250, 220))
 
-    # ---------- eye: almond socket + gold iris + glint
-    poly(img, [(hx + 2 * U2, hy - 3 * U2), (hx + 7 * U2, hy - 3 * U2),
-               (hx + 7 * U2, hy - 1 * U2), (hx + 2 * U2, hy - 2 * U2)], (16, 10, 16))
-    poly(img, [(hx + 3 * U2, hy - 3 * U2), (hx + 7 * U2, hy - 3 * U2),
-               (hx + 7 * U2, hy - 1 * U2), (hx + 3 * U2, hy - 2 * U2)], EYE)
-    px(img, hx + 6 * U2, hy - 3 * U2, (255, 252, 230))
-    px(img, hx + 5 * U2, hy - 2 * U2, (206, 140, 40))
+    # ---------- nose (small dark triangle)
+    poly(img, [(hx - 1, hy + 1), (hx + 2, hy + 1), (hx, hy + 3)], MASK_D)
 
-    # ---------- mouth: dark slit with three fangs
-    poly(img, [(hx + 2 * U2, hy + 3 * U2), (hx + 8 * U2, hy + 2 * U2),
-               (hx + 7 * U2, hy + 4 * U2), (hx + 2 * U2, hy + 5 * U2)], (18, 10, 16))
-    for k in (2, 4, 6):
-        poly(img, [(hx + k * U2, hy + 3 * U2), (hx + (k + 1) * U2, hy + 3 * U2),
-                   (hx + k * U2 + U2 // 2, hy + 4 * U2 + U2 // 2)], (246, 242, 232))
+    # ---------- mouth: dark slit + two fangs
+    rect(img, hx - 4, hy + 4, hx + 4, hy + 6, (20, 12, 18))
+    poly(img, [(hx - 4, hy + 4), (hx - 2, hy + 4), (hx - 3, hy + 7)], (246, 242, 232))
+    poly(img, [(hx + 2, hy + 4), (hx + 4, hy + 4), (hx + 3, hy + 7)], (246, 242, 232))
 
-    # ---------- beard: layered strands following the jaw
-    strands = [(-6, 8), (-4, 11), (-2, 13), (0, 12), (2, 10), (4, 7)]
-    for i, (dx, ln) in enumerate(strands):
-        x = hx + dx * U2
-        w = (3 if i % 2 == 0 else 2)
-        poly(img, [(x, hy + 4 * U2), (x + w, hy + 4 * U2),
-                   (x + w - 1, hy + ln * U2), (x - 1, hy + ln * U2 - U2)], INK)
-    # moustache sweeping back from the lip
-    poly(img, [(hx + 2 * U2, hy + 2 * U2), (hx - 4 * U2, hy + 4 * U2),
-               (hx - 3 * U2, hy + 5 * U2), (hx + 3 * U2, hy + 3 * U2)], (28, 22, 32))
+    # ---------- beard: wedge around the jaw and under the chin
+    poly(img, [(hx - 10, hy + 1), (hx - 7, hy + 8), (hx - 3, hy + 13),
+               (hx, hy + 16), (hx + 3, hy + 13), (hx + 7, hy + 8),
+               (hx + 10, hy + 1), (hx + 8, hy + 6), (hx + 4, hy + 9),
+               (hx, hy + 10), (hx - 4, hy + 9), (hx - 8, hy + 6)], INK)
+    # strand highlights
+    for dx in (-6, -3, 0, 3, 6):
+        px(img, hx + dx, hy + 9, (40, 32, 44))
+        px(img, hx + dx, hy + 12, (40, 32, 44))
 
 
 # ---------------------------------------------------------------- assemble
@@ -175,18 +157,6 @@ def draw(j, phase=0.0, speed=0.0):
     wx, wy = j["waist"]
     hip_b, hip_f = j["hip_b"], j["hip_f"]
     hy_head = j["head"][1]
-
-    # ribbon
-    bx, by = sh_b[0] - 2 * U, sh_b[1] - 6 * U
-    pts = [(bx, by)]
-    for i, (dx, dy) in enumerate([(-6, -5), (-13, -4), (-19, 2), (-21, 10), (-19, 20)]):
-        t = (i + 1) / 6
-        pts.append((bx + dx * U * (0.72 + 0.55 * speed),
-                    by + dy * U + math.sin(phase * 6.283 + i * 0.9) * (1.4 + 2.2 * t) * U))
-    n = len(pts) - 1
-    for i in range(n):
-        col = tuple(int(RED[k] + (CYAN[k] - RED[k]) * ((i / n) ** 0.8)) for k in range(3))
-        line(img, pts[i], pts[i + 1], col, 2)
 
     limb(img, [sh_b, j["el_b"]], 2.6 * U, 2.2 * U, ROBE_D)
     leg(img, hip_b, j["knee_b"], j["foot_b"], front=False)
@@ -282,3 +252,29 @@ def draw(j, phase=0.0, speed=0.0):
     out.alpha_composite(glow)
     out.alpha_composite(img)
     return out
+
+
+# ---------------------------------------------------------------- build
+def build(outdir):
+    import argparse
+    import gen_hero as G
+    from rig import sample
+    os.makedirs(outdir, exist_ok=True)
+    made = []
+    for name, (cn, fn, short) in G.ACTIONS.items():
+        keys, n, loop = fn()
+        frames = sample(keys, n, loop=loop, kind="snap" if name == "attack" else "smooth")
+        for i, j in enumerate(frames):
+            phase = i / max(1, n) if loop else i / max(1, n - 1)
+            speed = 1.0 if name == "run" else 0.0
+            img = draw(j, phase=phase, speed=speed)
+            fnm = f"hero_{name}_{i:02d}.png"
+            img.save(os.path.join(outdir, fnm))
+            made.append(fnm)
+    return made
+
+
+if __name__ == "__main__":
+    here = os.path.dirname(os.path.abspath(__file__))
+    files = build(os.path.join(here, "..", "game", "assets", "sprites_hd"))
+    print("hd frames:", len(files))

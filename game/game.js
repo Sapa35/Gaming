@@ -9,7 +9,7 @@ const GRAV = 1500, MAXFALL = 700;
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 ctx.imageSmoothingEnabled = false;
-canvas.width = W; canvas.height = H;
+canvas.width = W * 2; canvas.height = H * 2;
 
 function fitCanvas() {
   let s = Math.min(window.innerWidth / W, window.innerHeight / H);
@@ -46,7 +46,7 @@ function showBroken() {
 }
 
 for (const [a, n] of Object.entries(HERO_ANIMS))
-  for (let i = 0; i < n; i++) loadImg(`hero_${a}_${i}`, `assets/sprites/hero_${a}_${String(i).padStart(2, '0')}.png`);
+  for (let i = 0; i < n; i++) loadImg(`hero_${a}_${i}`, `assets/sprites_hd/hero_${a}_${String(i).padStart(2, '0')}.png`);
 for (const t of BOT_TYPES)
   for (const [a, n] of Object.entries(BOT_ANIMS))
     for (let i = 0; i < n; i++) loadImg(`enemy_${t}_${a}_${i}`, `assets/sprites/enemy_${t}_${a}_${String(i).padStart(2, '0')}.png`);
@@ -525,7 +525,8 @@ function drawSprite(key, x, y, flip, flashOn, extraRot = 0, scaleY = 1) {
   if (flip) ctx.scale(-1, 1);
   if (scaleY !== 1) ctx.scale(1, scaleY);
   if (flashOn) ctx.filter = 'brightness(2.6) saturate(0.4)';
-  ctx.drawImage(im, -im.width / 2, -im.height);
+  const k = im.height > 96 ? 0.5 : 1;      // 128px 高清主角 -> 逻辑 64
+  ctx.drawImage(im, -im.width * k / 2, -im.height * k, im.width * k, im.height * k);
   ctx.restore();
 }
 
@@ -910,7 +911,7 @@ function drawOverlay() {
 }
 
 function render(dt) {
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.setTransform(2, 0, 0, 2, 0, 0);
   ctx.fillStyle = '#07050c'; ctx.fillRect(0, 0, W, H);
 
   const sx = shake.t > 0 ? (Math.random() - 0.5) * shake.mag * 2 : 0;
