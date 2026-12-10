@@ -877,7 +877,7 @@ function drawWords() {
       const halfW = (TW * sc) / 2;
       const fade = 1 - burn * 0.55;
       ctx.save();
-      ctx.globalCompositeOperation = hot ? 'screen' : 'lighter';
+      ctx.globalCompositeOperation = 'lighter';
       const n = 7;
       for (let i = 0; i < n; i++) {
         const t = i / (n - 1);
@@ -1314,9 +1314,19 @@ function update(dt) {
 function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
-  acc += dt;
-  while (acc >= 1 / 60) { update(1 / 60); acc -= 1 / 60; }
-  render(dt);
+  // 任何单帧异常都不允许打断动画循环（否则整局会永久冻结）
+  try {
+    acc += dt;
+    let guard = 0;
+    while (acc >= 1 / 60 && guard < 4) { update(1 / 60); acc -= 1 / 60; guard++; }
+    if (acc > 0.5) acc = 0;
+    render(dt);
+  } catch (e) {
+    DBG.errors.push('frame: ' + (e && e.message ? e.message : String(e)));
+    if (DBG.errors.length > 20) DBG.errors.shift();
+    ctx.filter = 'none';
+    try { ctx.restore(); } catch (e2) { }
+  }
   requestAnimationFrame(frame);
 }
 
