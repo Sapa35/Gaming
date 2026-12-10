@@ -104,6 +104,14 @@ def slash_arc(im, cx, cy, r0, r1, a0, a1, col=(235, 250, 255)):
     return im
 
 
+def crisp(im, colors=24, alpha_cut=110):
+    """限色 + alpha 阈值，去掉降采样留下的柔和边缘。"""
+    a = im.split()[3].point(lambda v: 255 if v >= alpha_cut else 0)
+    rgb = im.convert("RGB").quantize(colors=colors, method=Image.MEDIANCUT, dither=Image.NONE).convert("RGBA")
+    rgb.putalpha(a)
+    return rgb
+
+
 def build():
     os.makedirs(OUT, exist_ok=True)
     os.makedirs(OUT_ART, exist_ok=True)
@@ -157,7 +165,7 @@ def build():
 
     for action, imgs in frames.items():
         for i, im in enumerate(imgs):
-            im.save(os.path.join(OUT, f"hero_{action}_{i:02d}.png"))
+            crisp(im).save(os.path.join(OUT, f"hero_{action}_{i:02d}.png"))
     print({k: len(v) for k, v in frames.items()})
 
 

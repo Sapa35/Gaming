@@ -9,7 +9,7 @@ const GRAV = 1500, MAXFALL = 700;
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 ctx.imageSmoothingEnabled = false;
-canvas.width = W * 2; canvas.height = H * 2;
+canvas.width = W; canvas.height = H;
 
 function fitCanvas() {
   let s = Math.min(window.innerWidth / W, window.innerHeight / H);
@@ -525,7 +525,7 @@ function drawSprite(key, x, y, flip, flashOn, extraRot = 0, scaleY = 1) {
   if (flip) ctx.scale(-1, 1);
   if (scaleY !== 1) ctx.scale(1, scaleY);
   if (flashOn) ctx.filter = 'brightness(2.6) saturate(0.4)';
-  ctx.drawImage(im, -im.width, -im.height, im.width * 2, im.height * 2);
+  ctx.drawImage(im, -im.width / 2, -im.height);
   ctx.restore();
 }
 
@@ -839,7 +839,7 @@ function drawPlayer() {
   ctx.rotate(player.lean);
   ctx.scale(2 - player.squash, player.squash);
   if (player.facing < 0) ctx.scale(-1, 1);
-  ctx.drawImage(im, -im.width, -im.height, im.width * 2, im.height * 2);
+  ctx.drawImage(im, -im.width / 2, -im.height);
   ctx.restore();
 }
 
@@ -910,7 +910,7 @@ function drawOverlay() {
 }
 
 function render(dt) {
-  ctx.setTransform(2, 0, 0, 2, 0, 0);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = '#07050c'; ctx.fillRect(0, 0, W, H);
 
   const sx = shake.t > 0 ? (Math.random() - 0.5) * shake.mag * 2 : 0;
@@ -1005,8 +1005,7 @@ function render(dt) {
   drawSteam(ts.active ? 0 : dt);
   drawMotes(ts.active ? 0 : dt);
 
-  const fg = spr('fg');
-  if (fg && fg.complete) ctx.drawImage(fg, -80 - camX * 1.7, drift * 0.6);
+  // 前景栏杆已移除
 
   drawRain(ts.active ? 0 : dt);
   ctx.restore();
