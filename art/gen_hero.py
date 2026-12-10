@@ -137,7 +137,8 @@ def zhongkui_side(img, hx, hy):
     px(img, hx + 4, hy + 2, (240, 238, 230))
     # beard sweeping back
     for (y, l, r) in ((hy + 3, -1, 3), (hy + 4, -2, 2), (hy + 5, -3, 1),
-                      (hy + 6, -4, 0), (hy + 7, -5, -1)):
+                      (hy + 6, -4, 0), (hy + 7, -5, -1), (hy + 8, -5, -2),
+                      (hy + 9, -6, -3)):
         rect(img, hx + l, y, hx + r, y, INK)
     # horn
     px(img, hx - 2, hy - 6, MASK_D)
@@ -220,6 +221,11 @@ def draw_hero(j, phase=0.0, speed=0.0, view="front"):
                (wx + tw, wy - 1), (wx - tw, wy - 1)], ROBE)
     line(img, (sh_b[0] + 1, sh_b[1]), (wx - 7, wy - 2), ROBE_HI, 1)
     line(img, (sh_f[0] - 1, sh_f[1]), (wx + 7, wy - 2), ROBE_D, 1)
+
+    # 斜披红绶带（封面同款），金线压边
+    line(img, (sh_b[0] + 1, sh_b[1] + 1), (wx + 5, wy - 1), RED, 3)
+    line(img, (sh_b[0] + 2, sh_b[1] + 1), (wx + 4, wy - 2), (226, 62, 72), 1)
+    line(img, (sh_b[0] + 1, sh_b[1] + 3), (wx + 5, wy + 1), GOLD, 1)
 
     nk = j["neck"]
     poly(img, [(nk[0] - 3, nk[1]), (nk[0] + 3, nk[1]), (wx + 2, wy - 3), (wx - 3, wy - 3)],
