@@ -943,11 +943,14 @@ function updateWaves(dt) {
     for (const sp of SPAWNS) {
       if (sp.done || player.x < sp.x - 260) continue;
       sp.done = true;
-      gateX = Math.min(WORLD_W - 40, player.x + 360);
-      // 全部刷在封锁线以内，保证打得到
+      gateX = Math.min(WORLD_W - 40, player.x + 560);
+      // 在封锁线以内均匀铺开，彼此拉开距离
+      const n = sp.list.length;
+      const lo = player.x + 190, hi = gateX - 90;
+      const step = n > 1 ? (hi - lo) / (n - 1) : 0;
       let i = 0;
       for (const [t] of sp.list) {
-        const sx = Math.min(gateX - 40, player.x + 180 + i * 62);
+        const sx = n > 1 ? lo + step * i : lo + 90;
         spawnEnemy(t, sx);
         ring(sx, GROUND - 30, 6, 46, '#ff8aa0', 0.35, 2);
         puff(sx, GROUND - 20, 8, '#ffb0c0', 90, 0.4);
