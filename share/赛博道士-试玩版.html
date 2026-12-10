@@ -190,7 +190,10 @@
 const W = 640, H = 360, GROUND = 300;
 const WORLD_W = 3840;                 // 关卡总宽（6 屏）
 let camX = 0;
-let gateX = 0;                        // >0 时玩家不能越过（战斗中）
+let gateX = 0;
+const ULT_NEED = 10;                 // 击杀数达标才能放大招
+let killCount = 0, ultReady = false;
+const ult = { active: false, hp: 0, maxHp: 8, t: 0, swordT: 0, cd: 0 };                        // >0 时玩家不能越过（战斗中）
 const pendingSpawns = [];             // 待入场敌人（画面外）                         // 摄像机左边界
 const LEVEL_BG = ['bg_a', 'bg_b', 'bg_c'];   // 640 宽背景板，循环平铺
 const GRAV = 1500, MAXFALL = 700;
@@ -307,6 +310,7 @@ const KEYMAP = {
   KeyJ: 'attack',
   KeyL: 'roll', ShiftLeft: 'roll',    // L = 翻滚
   Space: 'stop',
+  KeyU: 'ult',                        // U = 法天象地
   KeyR: 'restart', Enter: 'start'
 };
 addEventListener('keydown', e => {
@@ -548,6 +552,15 @@ function tryRoll() {
 
 function hurtPlayer(from) {
   if (player.iframes > 0 || player.dead) return;
+  if (ult.active) {                       // 法天象地：伤害打在钟馗巨像上
+    ult.hp -= 1;
+    player.iframes = 0.55;
+    addShake(5); flash = Math.max(flash, 0.25);
+    puff(player.x, player.y - 40, 14, '#ffd27a', 200, 0.5);
+    ring(player.x, player.y - 40, 8, 60, '#ffd27a', 0.4, 3);
+    sfx('block');
+    return;
+  }
   if (player.state === 'block') {
     player.vx = -Math.sign(from.x - player.x) * 60;
     player.iframes = 0.3;
@@ -761,6 +774,8 @@ function hitEnemy(e, dmg, dir) {
   charm(e.x, e.y - e.h / 2, 4, 90, 130);
   banishWord(e.x, e.y - e.h / 2);
   sfx('hit'); sfx('banish');
+  killCount++;
+  if (killCount >= ULT_NEED) ultReady = true;
 }
 
 function updateEnemies(dt) {
@@ -839,14 +854,16 @@ function updateProjectiles(dt) {
     const p = projectiles[i];
     p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt;
     if (p.own === 'player') {
+      const box = { x: p.x - p.r, y: p.y - p.r, w: p.r * 2, h: p.r * 2 };
+      let hitAny = false;
       for (const e of enemies) {
         if (e.dead) continue;
-        if (rectsOverlap({ x: p.x - p.r, y: p.y - p.r, w: p.r * 2, h: p.r * 2 }, e.box())) {
-          hitEnemy(e, 1, Math.sign(p.vx) || 1);
-          projectiles.splice(i, 1);
-          break;
-        }
+        if (rectsOverlap(box, e.box())) { hitEnemy(e, 1, Math.sign(p.vx) || 1); hitAny = true; }
       }
+      if (boss.alive && !boss.dead && rectsOverlap(box, { x: boss.x - boss.w / 2, y: boss.y - boss.h, w: boss.w, h: boss.h })) {
+        hitBoss(Math.sign(p.vx) || 1); hitAny = true;
+      }
+      if (hitAny && !p.ultWave) projectiles.splice(i, 1);
     } else if (rectsOverlap({ x: p.x - p.r, y: p.y - p.r, w: p.r * 2, h: p.r * 2 }, playerBox())) {
       hurtPlayer({ x: p.x }); projectiles.splice(i, 1); continue;
     }
@@ -871,7 +888,7 @@ function startGame() {
   player.jumps = 2; player.squash = 1; player.lean = 0;
   camX = 0;
   boss.alive = false; boss.dead = false; boss.hp = boss.maxHp; gateX = 0;
-  pendingSpawns.length = 0;
+  pendingSpawns.length = 0; killCount = 0; ultReady = false; ult.active = false; ult.hp = 0;
   for (const sp of SPAWNS) sp.done = false;
   waveIndex = -1; waveTimer = 0.8; winT = 0; gameState = 'play';
   ts.active = false; ts.t = 0; ts.cd = 0;
@@ -933,7 +950,8 @@ function updateBoss(dt) {
     for (let i = 0; i < n; i++) {
       const a = Math.atan2((player.y - 30) - (boss.y - 56), player.x - boss.x) + (i - (n - 1) / 2) * 0.16;
       projectiles.push({ x: boss.x + boss.facing * 18, y: boss.y - 58,
-        vx: Math.cos(a) * 200, vy: Math.sin(a) * 200, r: 4, hostile: true, life: 3.2 });
+        vx: Math.cos(a) * 200, vy: Math.sin(a) * 200, r: 4,
+        own: 'enemy', col: '#ff7a86', life: 3.2 });
     }
     ring(boss.x, boss.y - 58, 6, 44, '#ff7a86', 0.3, 2);
     sfx('shoot');
@@ -988,6 +1006,38 @@ function updateWaves(dt) {
 }
 
 /* ------------------------------------------------------------------ timestop */
+function tryUlt() {
+  if (ult.active || !ultReady || player.dead) return;
+  ult.active = true; ult.hp = ult.maxHp; ult.t = 0; ult.swordT = 0;
+  ultReady = false; killCount = 0;
+  ring(player.x, player.y - 30, 20, 220, '#ffd27a', 0.8, 5);
+  addShake(8); flash = 0.5;
+  sfx('banish');
+}
+
+function updateUlt(dt) {
+  if (!ult.active) return;
+  ult.t += dt;
+  ult.swordT = Math.max(0, ult.swordT - dt);
+  if (pressed('attack') && ult.cd <= 0) {
+    // 巨剑挥砍：释放剑气冲击波
+    ult.cd = 0.55; ult.swordT = 0.3;
+    const dir = player.facing;
+    projectiles.push({
+      x: player.x + dir * 40, y: player.y - 40, vx: dir * 430, vy: 0,
+      r: 16, own: 'player', col: '#ffd27a', life: 1.1, ultWave: true, dmg: 3
+    });
+    addShake(6);
+    sfx('slash');
+  }
+  ult.cd = Math.max(0, ult.cd - dt);
+  if (ult.hp <= 0) {
+    ult.active = false;
+    for (let i = 0; i < 20; i++) puff(player.x, player.y - 40, 1, '#ffd27a', 160, 0.6);
+    addShake(10);
+  }
+}
+
 function updateTimeStop(dt) {
   if (pressed('stop') && !ts.active && ts.cd <= 0 && !player.dead && gameState === 'play') {
     ts.active = true; ts.t = ts.max; ts.ring = 0;
@@ -1136,6 +1186,81 @@ function drawGate() {
   ctx.moveTo(x, 100);
   ctx.lineTo(x, GROUND);
   ctx.stroke();
+  ctx.restore();
+}
+
+function drawUlt() {
+  // 法天象地：金色半透明钟馗巨像笼罩主角，尺寸接近 Boss（2 倍主角高）
+  const t = ult.t;
+  const x = player.x, y = player.y;
+  const H2 = 96;                       // 巨像高度（与 boss 同量级）
+  const pulse = 0.9 + 0.1 * Math.sin(t * 4);
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+
+  // 外层光晕
+  const g = ctx.createRadialGradient(x, y - H2 * 0.55, 8, x, y - H2 * 0.55, H2 * 0.95);
+  g.addColorStop(0, `rgba(255,210,120,${0.20 * pulse})`);
+  g.addColorStop(1, 'rgba(255,170,60,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(x, y - H2 * 0.55, H2 * 0.95, 0, Math.PI * 2); ctx.fill();
+
+  // 巨像身体（半透明金）
+  ctx.fillStyle = 'rgba(255,198,96,0.26)';
+  ctx.beginPath();
+  ctx.moveTo(x - 26, y);
+  ctx.lineTo(x - 20, y - H2 * 0.62);
+  ctx.lineTo(x - 13, y - H2 * 0.78);
+  ctx.lineTo(x + 13, y - H2 * 0.78);
+  ctx.lineTo(x + 20, y - H2 * 0.62);
+  ctx.lineTo(x + 26, y);
+  ctx.closePath(); ctx.fill();
+
+  // 头 + 冠冕
+  ctx.beginPath(); ctx.arc(x, y - H2 * 0.86, 12, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255,224,150,0.55)';
+  ctx.fillRect(x - 14, y - H2 * 0.86 - 14, 28, 4);
+  ctx.fillRect(x - 9, y - H2 * 0.86 - 20, 18, 6);
+
+  // 双目
+  ctx.fillStyle = 'rgba(255,120,80,0.85)';
+  ctx.fillRect(x - 7, y - H2 * 0.87, 3, 2);
+  ctx.fillRect(x + 4, y - H2 * 0.87, 3, 2);
+
+  // 轮廓光
+  ctx.strokeStyle = `rgba(255,220,140,${0.55 * pulse})`;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(x - 26, y); ctx.lineTo(x - 20, y - H2 * 0.62);
+  ctx.lineTo(x - 13, y - H2 * 0.78);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawUltSword() {
+  // 斩妖剑：长度约为主角身高 2 倍
+  const sw = ult.swordT > 0 ? ult.swordT / 0.3 : 0;
+  const ang = -0.5 + (1 - sw) * 1.5;          // 挥砍弧线
+  const len = 116;
+  const x = player.x + player.facing * 8;
+  const y = player.y - 30;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(player.facing, 1);
+  ctx.rotate(ang);
+  ctx.globalCompositeOperation = 'lighter';
+  // 剑身
+  const g = ctx.createLinearGradient(0, 0, len, 0);
+  g.addColorStop(0, 'rgba(255,236,180,0.85)');
+  g.addColorStop(1, 'rgba(255,190,90,0.15)');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(0, -3); ctx.lineTo(len - 16, -2); ctx.lineTo(len, 0);
+  ctx.lineTo(len - 16, 2); ctx.lineTo(0, 3);
+  ctx.closePath(); ctx.fill();
+  // 护手
+  ctx.fillStyle = 'rgba(255,214,130,0.9)';
+  ctx.fillRect(-2, -7, 5, 14);
   ctx.restore();
 }
 
@@ -1523,6 +1648,35 @@ function drawPlayer() {
 }
 
 function drawHUD() {
+  // 大招：金色巨像血条（与 Boss 血条同款）
+  if (ult.active) {
+    const w = 240, x = (W - w) / 2, y = 30;
+    ctx.save();
+    ctx.fillStyle = 'rgba(10,6,16,0.8)';
+    ctx.fillRect(x - 3, y - 3, w + 6, 16);
+    ctx.fillStyle = 'rgba(255,200,110,0.22)';
+    ctx.fillRect(x, y, w, 10);
+    const k = Math.max(0, ult.hp / ult.maxHp);
+    const grad = ctx.createLinearGradient(x, y, x + w, y);
+    grad.addColorStop(0, '#ffd27a');
+    grad.addColorStop(1, '#fff2c8');
+    ctx.fillStyle = grad;
+    ctx.fillRect(x, y, w * k, 10);
+    ctx.fillStyle = '#ffe9b8';
+    ctx.font = 'bold 9px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('法 天 象 地 · 钟 馗 真 身', W / 2, y - 8);
+    ctx.textAlign = 'left';
+    ctx.restore();
+  } else if (ultReady) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,214,130,0.9)';
+    ctx.font = 'bold 10px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('法天象地 · 就绪（U）', W / 2, 24 + Math.sin(clock * 5) * 1.5);
+    ctx.textAlign = 'left';
+    ctx.restore();
+  }
   if (boss.alive && !boss.dead) {
     const w = 240, x = (W - w) / 2, y = 40;
     ctx.save();
@@ -1692,7 +1846,9 @@ function render(dt) {
       ctx.restore();
     }
   }
+  if (ult.active) drawUlt();
   if (!player.dead) { shadow(player.x, player.y, 30); drawPlayer(); }
+  if (ult.active) drawUltSword();
 
   for (const s of slashes) {
     if (s.delay > 0) continue;
@@ -1848,6 +2004,8 @@ function update(dt) {
   const worldDt = dt * (ts.active ? 0.22 : 1);
 
   updatePlayer(dt);
+  updateUlt(dt);
+  if (pressed('ult')) tryUlt();
   updateCamera(dt);
   updateEnemies(worldDt);
   updateBoss(worldDt);
