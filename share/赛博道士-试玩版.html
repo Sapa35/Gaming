@@ -1000,7 +1000,7 @@ function drawWords() {
   if (!tex || !tex.complete) return;
   const TW = tex.width, TH = tex.height;    // 88 x 132
   const BASE = 0.50;                        // 回到上一版尺寸：约 44 x 66 世界像素
-  const SLICES = 10;
+  const SLICES = 12;                    // 132 / 12 = 11，整除，避免行重复采样
 
   for (const w of words) {
     const k = w.t / w.life;
@@ -1022,7 +1022,7 @@ function drawWords() {
       g.globalCompositeOperation = 'destination-out';
       if (!w.nz) w.nz = Array.from({ length: TW }, () => Math.random() * 6 - 3);
       for (let x = 0; x < TW; x++) {
-        const yy = front + w.nz[x] - 1.5;
+        const yy = front + w.nz[x] - 4;
         if (yy >= TH) continue;
         g.fillRect(x, Math.max(0, yy), 1, TH - Math.max(0, yy));
       }
@@ -1051,10 +1051,12 @@ function drawWords() {
     ctx.translate(w.x, floatY);
     ctx.rotate(sway);
     ctx.scale(sc, sc);
-    const sh = TH / SLICES;
+    const sh = Math.floor(TH / SLICES);
     for (let i = 0; i < SLICES; i++) {
-      const off = Math.sin(w.t * 11 - i * 0.7) * (1.2 + i * 0.16);
-      ctx.drawImage(scratch, 0, i * sh, TW, sh, -TW / 2 + off, -TH / 2 + i * sh, TW, sh);
+      const sy = i * sh;
+      const hh2 = (i === SLICES - 1) ? (TH - sy) : sh;
+      const off = Math.sin(w.t * 11 - i * 0.7) * (0.5 + i * 0.05);
+      ctx.drawImage(scratch, 0, sy, TW, hh2, -TW / 2 + off, -TH / 2 + sy, TW, hh2);
     }
     ctx.restore();
 
@@ -1407,6 +1409,15 @@ function render(dt) {
       ctx.save();
       ctx.globalAlpha = (1 - k) * 0.9; ctx.strokeStyle = '#dff0ff'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(player.x, player.y - 26, 10 + 260 * k, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+    // 主角不受时停滤镜影响：在色调层之上重绘一次
+    if (!player.dead) {
+      ctx.save();
+      ctx.translate(W / 2, H / 2);
+      ctx.scale(z, z);
+      ctx.translate(-W / 2 + sx, -H / 2 + sy);
+      drawPlayer();
       ctx.restore();
     }
     ctx.save();
