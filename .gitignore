@@ -1,5 +1,6 @@
 # ---- 密钥 / 隐私（绝对不能提交）----
 tools/cookies.txt
+tools/api_keys.json
 tools/netlify_token.txt
 .chrome-login/
 *.pem
