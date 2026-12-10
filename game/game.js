@@ -223,7 +223,7 @@ function charm(x, y, n = 1, spread = 60, up = 120) {
   }
 }
 function banishWord(x, y) {
-  words.push({ x, y, t: 0, life: 1.15 });
+  words.push({ x, y, t: 0, life: 1.60 });
 }
 function addShake(mag) { shake.mag = Math.max(shake.mag, mag); shake.t = 0.22; }
 
@@ -821,7 +821,7 @@ function drawWords() {
   for (const w of words) {
     const k = w.t / w.life;
     // 30% 起开始自下而上燃烧；用 clip 直接裁掉烧过的部分（不依赖像素擦除，绝无残留）
-    const burn = k < 0.40 ? 0 : (k - 0.40) / 0.60;
+    const burn = k < 0.55 ? 0 : (k - 0.55) / 0.45;
     let front = TH;
     if (burn > 0) {
       front = TH * (1 - burn);
@@ -833,7 +833,7 @@ function drawWords() {
     const sway = Math.sin(w.t * 3.4) * 0.05;
 
     ctx.save();
-    ctx.globalAlpha = Math.min(1, k * 8) * (k > 0.92 ? (1 - (k - 0.92) / 0.08) : 1);
+    ctx.globalAlpha = Math.min(1, k * 18) * (k > 0.94 ? (1 - (k - 0.94) / 0.06) : 1);
     ctx.translate(w.x, floatY);
     ctx.rotate(sway);
     ctx.scale(sc, sc);
@@ -852,7 +852,7 @@ function drawWords() {
       const off = Math.sin(w.t * 11 - i * 0.7) * (0.5 + i * 0.05);
       // 每片按该片的火线裁切（含同一套噪声，边缘才自然）
       const col = Math.max(0, Math.min(TW - 1, Math.round(TW / 2)));
-      const cut = avgCut + (w.nz[col] || 0);
+      const cut = avgCut + (w.nz ? (w.nz[col] || 0) : 0);
       const hh2 = Math.max(0, Math.min(shh, cut - sy));
       if (hh2 <= 0) continue;
       ctx.drawImage(tex, 0, sy, TW, hh2, -TW / 2 + off, -TH / 2 + sy, TW, hh2);
