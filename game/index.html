@@ -57,6 +57,21 @@
   }
   body.touch .col { display: flex; flex-direction: column; gap: 10px; align-items: center; }
 
+  /* restart button (only while dead / win) */
+  #restart { display: none; }
+  body.touch.can-restart #restart {
+    display: grid; place-items: center;
+    position: fixed; left: 50%; bottom: 22%; transform: translateX(-50%);
+    width: 118px; height: 52px; border-radius: 26px;
+    background: rgba(180, 30, 50, .72);
+    border: 1.5px solid rgba(255, 150, 170, .9);
+    color: #fff2f4; font-size: 19px; font-family: inherit;
+    pointer-events: auto; z-index: 6;
+    box-shadow: 0 0 18px rgba(255, 90, 120, .45);
+    touch-action: none; user-select: none;
+  }
+  body.touch.can-restart #restart.on { transform: translateX(-50%) scale(.95); }
+
   /* portrait hint */
   #rotate { display: none; }
   @media (orientation: portrait) and (pointer: coarse) {
@@ -76,6 +91,7 @@
     <button data-k="left" aria-label="左">◀</button>
     <button data-k="right" aria-label="右">▶</button>
   </div>
+  <button id="restart" data-k="restart" aria-label="重来">重来</button>
   <div class="pad right">
     <div class="col">
       <button data-k="stop" class="small" aria-label="时停">停</button>

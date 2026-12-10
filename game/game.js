@@ -886,7 +886,7 @@ function drawOverlay() {
     ctx.fillStyle = '#ffd9a0';
     ctx.fillText('一刀必杀：你也一样 · 清空三波即通关', W / 2, 200);
     ctx.fillStyle = '#6f6880';
-    ctx.fillText('按 Enter 或 点击画面开始', W / 2, 224);
+    ctx.fillText(IS_TOUCH ? '点击画面开始' : '按 Enter 或 点击画面开始', W / 2, 224);
     ctx.textAlign = 'left';
   } else if (gameState === 'win') {
     ctx.fillStyle = 'rgba(8,6,14,0.74)'; ctx.fillRect(0, 0, W, H);
@@ -896,7 +896,7 @@ function drawOverlay() {
     ctx.font = '12px monospace'; ctx.fillStyle = '#f2eee6';
     ctx.fillText('一刀未死，漂亮', W / 2, 184);
     ctx.fillStyle = '#ffd9a0';
-    ctx.fillText('按 R 再来一局', W / 2, 210);
+    ctx.fillText(IS_TOUCH ? '点击画面 / 重来按钮' : '按 R 再来一局', W / 2, 210);
     ctx.textAlign = 'left';
   } else if (player.dead) {
     ctx.fillStyle = 'rgba(40,4,12,0.62)'; ctx.fillRect(0, 0, W, H);
@@ -904,7 +904,7 @@ function drawOverlay() {
     ctx.fillStyle = '#ff5a6e'; ctx.font = 'bold 24px monospace';
     ctx.fillText('一刀毙命', W / 2, 160);
     ctx.fillStyle = '#f2eee6'; ctx.font = '12px monospace';
-    ctx.fillText('按 R 或 Enter 重来', W / 2, 190);
+    ctx.fillText(IS_TOUCH ? '点击画面或红色按钮重来' : '按 R 或 Enter 重来', W / 2, 190);
     ctx.textAlign = 'left';
   }
 }
@@ -1049,6 +1049,8 @@ function render(dt) {
   }
   drawHUD();
   drawOverlay();
+  document.body.classList.toggle('can-restart',
+    IS_TOUCH && gameState !== 'title' && (player.dead || gameState === 'win'));
 }
 
 /* ------------------------------------------------------------------ loop */
@@ -1146,8 +1148,10 @@ window.DBG = DBG;
 window.onerror = (m, s, l, c) => { DBG.errors.push(String(m) + ' @' + l + ':' + c); };
 
 /* ---------------- touch controls ---------------- */
+let IS_TOUCH = false;
 function initTouch() {
   const isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints || 0) > 0;
+  IS_TOUCH = isTouch;
   if (!isTouch) return;
   document.body.classList.add('touch');
   for (const el of document.querySelectorAll('#touch [data-k]')) {
@@ -1178,7 +1182,7 @@ initTouch();
 canvas.setAttribute('tabindex', '0');
 canvas.addEventListener('click', () => {
   canvas.focus(); audioInit();
-  if (gameState === 'title') startGame();
+  if (gameState === 'title' || player.dead || gameState === 'win') startGame();
 });
 window.addEventListener('load', () => { fitCanvas(); canvas.focus(); });
 requestAnimationFrame(frame);
