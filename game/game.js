@@ -112,7 +112,7 @@ loadImg('talisman', 'assets/talisman.png');
 for (const k of ['bg_a', 'bg_b', 'bg_c']) loadImg(k, 'assets/sprites/' + k + '.png');
 for (const k of ['ac', 'billboard', 'awning', 'tank']) loadImg('prop_' + k, 'assets/sprites/prop_' + k + '.png');
 loadImg('fx_sky', 'assets/sprites/fx_sky.png');
-for (let i = 0; i < 5; i++) loadImg('ult_av_' + i, 'assets/sprites/ult_av_' + i + '.png');
+for (let i = 0; i < 3; i++) loadImg('ult_atk_' + i, 'assets/sprites/ult_atk_' + i + '.png');
 loadImg('ult_sword', 'assets/sprites/ult_sword.png');
 for (const k of ['rail', 'debris']) loadImg('fg_' + k, 'assets/sprites/fg_' + k + '.png');
 for (const k of ['mid_b1','mid_b2','mid_b3','mid_b4','mid_b5','mid_b6']) loadImg(k, 'assets/sprites/' + k + '.png');
@@ -840,11 +840,7 @@ function updateUlt(dt) {
   if (pressed('attack') && ult.cd <= 0) {
     // 巨剑挥砍：释放剑气冲击波
     ult.cd = 0.55; ult.swordT = 0.3;
-    const dir = player.facing;
-    projectiles.push({
-      x: player.x + dir * 40, y: player.y - 40, vx: dir * 430, vy: 0,
-      r: 16, own: 'player', col: '#ffd27a', life: 1.1, ultWave: true, dmg: 3
-    });
+    // 只做挥砍动作，不再发射剑气冲击波
     addShake(6);
     sfx('slash');
   }
@@ -1009,9 +1005,14 @@ function drawGate() {
 
 function ultFrame() {
   const p = player;
-  if (p.state === 'attack') return p.attackT > 0.16 ? 'ult_av_3' : 'ult_av_4';
-  if (Math.abs(p.vx) > 14) return ult_av_;
-  return 'ult_av_0';
+  if (p.state === 'attack') {
+    const k = 1 - p.attackT / 0.30;
+    if (k < 0.35) return 'ult_atk_0';
+    if (k < 0.75) return 'ult_atk_1';
+    return 'ult_atk_2';
+  }
+  if (Math.abs(p.vx) > 14) return 'ult_atk_1';
+  return 'ult_atk_2';
 }
 
 function drawUlt() {
