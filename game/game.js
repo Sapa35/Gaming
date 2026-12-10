@@ -332,7 +332,7 @@ function updatePlayer(dt) {
   // attack hitbox: kills enemies AND deflects bullets
   if (player.state === 'attack' && player.attackT > 0.10 && player.attackT < 0.22) {
     const hb = { x: player.facing > 0 ? player.x + 2 : player.x - 2 - 52,
-                 y: player.y - 62, w: 52, h: 60 };
+                 y: player.y - 78, w: 52, h: 76 };
     for (const e of enemies) {
       if (e.dead || player.hitSet.has(e)) continue;
       if (rectsOverlap(hb, e.box())) { player.hitSet.add(e); hitEnemy(e, 1, player.facing); }
@@ -400,7 +400,7 @@ const BOT = {
 function spawnEnemy(type, x) {
   const c = BOT[type];
   enemies.push({
-    type, x, y: type === 'drone' ? 250 : GROUND, vx: 0, vy: 0,
+    type, x, y: type === 'drone' ? 232 : GROUND, vx: 0, vy: 0,
     w: c.w, h: c.h, hp: 1, spd: c.spd, facing: -1, state: 'idle', t: 0,
     cd: 0.5 + Math.random() * 0.5, dead: false, deathT: 0, hitT: 0, bob: Math.random() * 6,
     box() { return { x: this.x - this.w / 2, y: this.y - this.h, w: this.w, h: this.h }; }
@@ -471,10 +471,13 @@ function updateEnemies(dt) {
         if (e.cd <= 0 && dist < 320) { e.state = 'aim'; e.t = 0; }
       }
     } else if (e.type === 'drone') {
-      // 悬停：横纵向都不追踪玩家，只在固定高度上下浮动
+      // 固定高度悬停 + 只在离得远时靠近玩家（永不后退、不躲）
       e.bob += dt * 2;
       if (e.baseY === undefined) e.baseY = e.y;
       e.y = e.baseY + Math.sin(e.bob) * 12;
+      const targetX = Math.max(150, Math.min(W - 150, player.x));
+      const gap = targetX - e.x;
+      if (Math.abs(gap) > 70) e.x += Math.sign(gap) * Math.min(Math.abs(gap) - 70, 55 * dt);
       e.vx = 0;
       if (e.cd <= 0) {
         // 一次只发一发，直射玩家
