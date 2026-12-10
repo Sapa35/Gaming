@@ -1020,9 +1020,9 @@ function drawWords() {
     if (burn > 0) {
       front = TH * (1 - burn);
       g.globalCompositeOperation = 'destination-out';
-      if (!w.nz) w.nz = Array.from({ length: TW }, () => Math.random() * 14 - 7);
+      if (!w.nz) w.nz = Array.from({ length: TW }, () => Math.random() * 6 - 3);
       for (let x = 0; x < TW; x++) {
-        const yy = front + w.nz[x];
+        const yy = front + w.nz[x] - 1.5;
         if (yy >= TH) continue;
         g.fillRect(x, Math.max(0, yy), 1, TH - Math.max(0, yy));
       }
@@ -1069,24 +1069,27 @@ function drawWords() {
       for (let i = 0; i < n; i++) {
         const t = i / (n - 1);
         const fx = w.x - halfW + t * halfW * 2;
+        // 火焰贴在该列真实的焦边位置（与擦除同步）
+        const col = Math.max(0, Math.min(TW - 1, Math.round(t * (TW - 1))));
+        const fyc = floatY + (front + w.nz[col] - TH / 2) * sc;
         const flick = 0.6 + 0.4 * Math.sin(w.t * 26 + i * 2.1);
         const hh = (7 + Math.random() * 9) * fade * flick;
         const ww = (2.4 + Math.random() * 1.8) * fade;
         // 外焰（暗橙）
         ctx.fillStyle = 'rgba(255,110,20,' + (0.40 * fade).toFixed(2) + ')';
         ctx.beginPath();
-        ctx.ellipse(fx, fy - hh * 0.45, ww * 1.5, hh, 0, 0, Math.PI * 2);
+        ctx.ellipse(fx, fyc - hh * 0.45, ww * 1.5, hh, 0, 0, Math.PI * 2);
         ctx.fill();
         // 内焰（亮橙）
         ctx.fillStyle = 'rgba(255,178,60,' + (0.55 * fade).toFixed(2) + ')';
         ctx.beginPath();
-        ctx.ellipse(fx, fy - hh * 0.35, ww * 0.9, hh * 0.7, 0, 0, Math.PI * 2);
+        ctx.ellipse(fx, fyc - hh * 0.35, ww * 0.9, hh * 0.7, 0, 0, Math.PI * 2);
         ctx.fill();
         // 白芯（只在火头最旺时）
         if (flick > 0.75) {
           ctx.fillStyle = 'rgba(255,248,214,' + (0.7 * fade).toFixed(2) + ')';
           ctx.beginPath();
-          ctx.ellipse(fx, fy - hh * 0.18, ww * 0.42, hh * 0.34, 0, 0, Math.PI * 2);
+          ctx.ellipse(fx, fyc - hh * 0.18, ww * 0.42, hh * 0.34, 0, 0, Math.PI * 2);
           ctx.fill();
         }
       }
