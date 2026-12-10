@@ -7,6 +7,7 @@ frames differ only by small transforms (bob / lean / slight rotate / squash).
 
 Sprite: 64x64 canvas, character height 58 (the original on-screen size).
 """
+import math
 import os
 
 import numpy as np
@@ -87,6 +88,22 @@ def frame(im, dx=0, dy=0, deg=0.0, sx=1.0, sy=1.0, shear=0.0):
     return canvas
 
 
+def slash_arc(im, cx, cy, r0, r1, a0, a1, col=(235, 250, 255)):
+    """在帧上画一道刀光弧（程序化叠加，不改动角色像素）。"""
+    from PIL import ImageDraw
+    d = ImageDraw.Draw(im)
+    steps = 22
+    for i in range(steps):
+        t = i / (steps - 1)
+        a = a0 + (a1 - a0) * t
+        r = r0 + (r1 - r0) * t
+        x = cx + math.cos(a) * r
+        y = cy + math.sin(a) * r
+        w = 2 if t > 0.25 else 1
+        d.ellipse([x - w, y - w, x + w, y + w], fill=col + (255,))
+    return im
+
+
 def build():
     os.makedirs(OUT, exist_ok=True)
     os.makedirs(OUT_ART, exist_ok=True)
@@ -115,14 +132,13 @@ def build():
         frame(runB, dy=-1, deg=0.0),
     ]
 
-    # 挥刀：用前冲跑姿做基座，先蓄力后劈出（借参考图中的动势）
-    frames["attack"] = [
-        frame(runB, deg=-5, dy=0),    # 蓄力后仰
-        frame(runB, deg=1, dy=-1),    # 起步
-        frame(runA, deg=8, dx=1),     # 跨步劈出
-        frame(runA, deg=3, dx=1),     # 跟随
-        frame(runB, deg=0, dy=0),     # 收势（仍用跑姿，避免跳形）
-    ]
+    # 挥刀：跑姿做基座 + 刀光弧（弧线画在角色外侧，不改形象）
+    a0 = frame(runB, deg=-5, dy=0)
+    a1 = frame(runB, deg=1, dy=-1)
+    a2 = slash_arc(frame(runA, deg=8, dx=1), 40, 34, 12, 24, -1.15, 0.15)
+    a3 = slash_arc(frame(runA, deg=3, dx=1), 38, 38, 10, 20, 0.1, 1.05, (190, 235, 250))
+    a4 = frame(runB, deg=0, dy=0)
+    frames["attack"] = [a0, a1, a2, a3, a4]
 
     # 格挡：站姿后压、略下沉
     frames["block"] = [
