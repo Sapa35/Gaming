@@ -407,7 +407,7 @@ function charm(x, y, n = 1, spread = 60, up = 120) {
   }
 }
 function banishWord(x, y) {
-  words.push({ x, y, t: 0, life: 1.05 });
+  words.push({ x, y, t: 0, life: 1.15 });
 }
 function addShake(mag) { shake.mag = Math.max(shake.mag, mag); shake.t = 0.22; }
 
@@ -1005,24 +1005,19 @@ function drawWords() {
   for (const w of words) {
     const k = w.t / w.life;
     // 30% 起开始自下而上燃烧；用 clip 直接裁掉烧过的部分（不依赖像素擦除，绝无残留）
-    const burn = k < 0.45 ? 0 : (k - 0.45) / 0.55;
+    const burn = k < 0.40 ? 0 : (k - 0.40) / 0.60;
     let front = TH;
     if (burn > 0) {
       front = TH * (1 - burn);
       if (!w.nz) w.nz = Array.from({ length: TW }, () => Math.random() * 6 - 3);
     }
 
-    // —— 盖符：从大迅速缩小 + 轻微倾斜，像把符纸拍上去
-    const STAMP = 0.09 / w.life;            // 前 ~65ms 完成
-    const st = Math.min(1, k / STAMP);
-    const ease = 1 - Math.pow(1 - st, 3);
-    const popScale = (2.6 - 1.6 * ease);    // 2.6x -> 1.0x
-    const sc = BASE * (k < STAMP ? popScale : 1);
-    const floatY = w.y - 10 * Math.min(1, k * 2.2) + Math.sin(w.t * 9) * 1.2;
-    const sway = (1 - ease) * 0.35 + Math.sin(w.t * 5) * 0.02;
+    const sc = BASE;
+    const floatY = w.y - 26 * k + Math.sin(w.t * 6) * 2;
+    const sway = Math.sin(w.t * 3.4) * 0.05;
 
     ctx.save();
-    ctx.globalAlpha = Math.min(1, k * 14) * (k > 0.9 ? (1 - (k - 0.9) / 0.1) : 1);
+    ctx.globalAlpha = Math.min(1, k * 8) * (k > 0.92 ? (1 - (k - 0.92) / 0.08) : 1);
     ctx.translate(w.x, floatY);
     ctx.rotate(sway);
     ctx.scale(sc, sc);
@@ -1308,14 +1303,6 @@ function render(dt) {
       // 本体
       ctx.globalAlpha = 0.34 * k;
       ctx.drawImage(gold, -gold.width / 2, -gold.height);
-      // 金色拉丝
-      ctx.globalAlpha = 0.34 * k;
-      ctx.strokeStyle = 'rgba(255, 214, 130, 0.95)';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(-g.facing * 10, -6);
-      ctx.lineTo(-g.facing * (26 + 36 * k), -6);
-      ctx.stroke();
       ctx.restore();
     } else {
       const im = ghostSprite(frameKey, g.hue, false);
@@ -1386,8 +1373,6 @@ function render(dt) {
   drawRain(ts.active ? 0 : dt);
   ctx.restore();
 
-  drawWords();
-
   if (ts.active) {
     ctx.save();
     ctx.globalCompositeOperation = 'multiply';
@@ -1421,13 +1406,6 @@ function render(dt) {
       ctx.translate(g.x, g.y);
       if (g.facing < 0) ctx.scale(-1, 1);
       ctx.drawImage(gold, -gold.width / 2, -gold.height);
-      ctx.globalAlpha = 0.34 * k2;
-      ctx.strokeStyle = 'rgba(255, 214, 130, 0.95)';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(-g.facing * 10, -6);
-      ctx.lineTo(-g.facing * (26 + 36 * k2), -6);
-      ctx.stroke();
       ctx.restore();
     }
     ctx.restore();
@@ -1456,6 +1434,7 @@ function render(dt) {
     ctx.globalAlpha = flash * 0.5; ctx.fillStyle = '#ffd9e0';
     ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
   }
+  drawWords();          // 画在闪白之上，出现即可见
   drawHUD();
   drawOverlay();
   document.body.classList.toggle('can-restart',
