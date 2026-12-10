@@ -114,6 +114,7 @@ loadImg('fx_sky', 'assets/sprites/fx_sky.png');
 
 loadImg('ult_idle', 'assets/sprites/ult_idle.png');
 loadImg('txt_victory', 'assets/sprites/txt_victory.png');
+loadImg('txt_death', 'assets/sprites/txt_death.png');
 for (const k of ['rail', 'debris']) loadImg('fg_' + k, 'assets/sprites/fg_' + k + '.png');
 for (const k of ['mid_b1','mid_b2','mid_b3','mid_b4','mid_b5','mid_b6']) loadImg(k, 'assets/sprites/' + k + '.png');
 
@@ -1530,10 +1531,13 @@ function drawOverlay() {
   } else if (player.dead) {
     ctx.fillStyle = 'rgba(40,4,12,0.62)'; ctx.fillRect(0, 0, W, H);
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#ff5a6e'; ctx.font = 'bold 34px monospace';
-    ctx.fillText('道 心 破 碎', W / 2, 168);
+    const td = spr('txt_death');
+    if (td && td.complete) {
+      const dw = 340, dh = td.height * dw / td.width;
+      ctx.drawImage(td, W / 2 - dw / 2, 168 - dh / 2, dw, dh);
+    }
     ctx.fillStyle = '#f2eee6'; ctx.font = '10px monospace';
-    ctx.fillText(IS_TOUCH ? '点击画面或红色按钮重来' : '按 R 或 Enter 重来', W / 2, 198);
+    ctx.fillText(IS_TOUCH ? '点击画面或红色按钮重来' : '按 R 或 Enter 重来', W / 2, 238);
     ctx.textAlign = 'left';
   }
 }
