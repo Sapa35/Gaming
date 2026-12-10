@@ -131,6 +131,60 @@ def roof_clutter(im, x0, x1, y, seed):
         gw.rect(im, tx + 12, y - 3, tx + 14, y, (36, 38, 50))
 
 
+def var_windows(im, neon, x0, x1, ytop, floors, seed):
+    """不规整的窗户：尺寸/状态随机，部分封死、部分带防盗网"""
+    rnd = random.Random(seed)
+    for f in range(floors):
+        wy = ytop + 7 + f * FLOOR_H
+        x = x0 + 7
+        while x < x1 - 22:
+            ww = rnd.choice([16, 18, 18, 20, 24])
+            hh = rnd.choice([20, 22, 22, 26])
+            if x + ww > x1 - 6:
+                break
+            roll = rnd.random()
+            if roll < 0.10:                      # 封死 / 砖砌
+                gw.rect(im, x - 1, wy - 1, x + ww, wy + hh, (44, 34, 34))
+                gw.bricks(im, (x, wy, x + ww - 1, wy + hh - 1), 7, 4, (62, 46, 44), (40, 30, 30), seed + f * 5 + x)
+            else:
+                gw.apartment_window(im, neon, x, wy, ww, hh, rnd.choice([1, 1, 2, 3, 4]))
+                if roll > 0.78:                  # 防盗网
+                    for gx in range(x + 2, x + ww - 1, 4):
+                        gw.rect(im, gx, wy + 1, gx + 1, wy + hh - 1, (54, 52, 64))
+                if rnd.random() < 0.30:          # 窗外小机箱
+                    gw.rect(im, x + 2, wy + hh, x + 12, wy + hh + 5, (58, 62, 76))
+                    gw.rect(im, x + 3, wy + hh + 1, x + 11, wy + hh + 4, (40, 44, 56))
+            x += ww + rnd.choice([8, 10, 12, 16])
+        gw.rect(im, x0, wy + 28, x1, wy + 29, gw.sh((64, 48, 46), 0.7))
+
+
+def shop_detail(im, x0, x1, ytop, ybot, seed):
+    """店面细节：货架 + 价目标 + 堆货 + 挂帘"""
+    rnd = random.Random(seed)
+    # 货架
+    for row in range(ytop + 8, ybot - 6, 9):
+        gw.rect(im, x0 + 5, row, x1 - 6, row + 1, (58, 54, 50))
+        for k in range(x0 + 7, x1 - 8, 6):
+            if rnd.random() < 0.55:
+                col = rnd.choice([(180, 120, 60), (150, 60, 60), (90, 140, 90), (170, 160, 120)])
+                gw.rect(im, k, row - 4, k + 4, row, col)
+    # 价目标
+    for k in range(2):
+        px = rnd.randint(x0 + 8, max(x0 + 9, x1 - 16))
+        gw.rect(im, px, ytop + 4, px + 9, ytop + 11, (232, 226, 206))
+        gw.rect(im, px + 1, ytop + 6, px + 8, ytop + 7, (140, 40, 40))
+    # 门口堆货
+    for k in range(2):
+        bx = x1 - 8 - k * 12
+        gw.rect(im, bx, ybot - 12, bx + 9, ybot - 3, (110, 88, 60))
+        gw.rect(im, bx, ybot - 12, bx + 9, ybot - 10, (140, 112, 76))
+    # 挂帘
+    if rnd.random() < 0.6:
+        cy = ytop - 2
+        for gx in range(x0 + 6, x1 - 6, 5):
+            gw.rect(im, gx, cy, gx + 3, cy + 7, (72, 40, 44))
+
+
 def shop(seed=11, w=168, h=132, name="mid_shop"):
     """两层商店楼：底层店面 + 一层住宅窗 + 空调外机。"""
     im, neon = blank(w, h), blank(w, h)
@@ -140,7 +194,7 @@ def shop(seed=11, w=168, h=132, name="mid_shop"):
 
     gf = min(70, max(44, int(h * 0.45)))
     floors = max(1, (h - gf - 22) // FLOOR_H)
-    floor_windows(im, neon, 4, w - 6, 8, floors, seed + 5)
+    var_windows(im, neon, 4, w - 6, 8, floors, seed + 5)
     balcony(im, 16, 108, 8 + WIN_H + 12, seed + 21)
     balcony(im, 150, w - 24, 8 + FLOOR_H + WIN_H + 12, seed + 22)
     pipes(im, 4, w - 6, 10, h - 100, seed + 23)
@@ -148,6 +202,7 @@ def shop(seed=11, w=168, h=132, name="mid_shop"):
     if h - gf - 22 > 42:
         gw.sign_vertical(im, neon, w - 20, 16, h - gf - 8, RED_D, [3, 6, 9], seed + 9, 12)
     ay = shop_front(im, neon, 6, w - 8, h - gf, seed + 11)
+    shop_detail(im, 6, w - 8, h - gf, GROUND - 4, seed + 31)
     ac_row(im, 8, w - 20, 40, seed + 3)
     gw.pot_plant(im, 14, GROUND - 4, seed + 7)
 
@@ -162,7 +217,7 @@ def fruit(seed=22, w=148, h=108, name="mid_fruit"):
     im, neon = blank(w, h), blank(w, h)
     wall(im, 1, 4, w - 2, h - 1, seed, base=(58, 46, 38))
     roof_y = cornice(im, 0, w - 1, 4)
-    floor_windows(im, neon, 4, w - 6, 6, max(1, (h - 80) // FLOOR_H), seed + 4)
+    var_windows(im, neon, 4, w - 6, 6, max(1, (h - 80) // FLOOR_H), seed + 4)
 
     sy = h - min(58, max(40, int(h * 0.42)))
     gw.rect(im, 4, sy - 6, w - 5, sy - 2, (56, 50, 42))
@@ -202,9 +257,16 @@ def arcade(seed=33, w=196, h=156, name="mid_arcade"):
     gw.glass_text(im, bx0 + 8, by + 8, [1, 2, 3], CYAN, 1, 3)
 
     dy = h - min(64, max(46, int(h * 0.42)))
+    # 门厅：窗户 + 窄门 + 两侧灯箱
     gw.rect(im, 14, dy, w - 15, GROUND - 3, (14, 12, 22))
-    gw.rect(im, 16, dy + 3, w - 17, GROUND - 5, (92, 64, 42))
-    gw.rect(im, 20, dy + 6, w - 21, GROUND - 8, (168, 118, 66))
+    for gx in range(18, w - 22, 16):
+        gw.rect(im, gx, dy + 5, gx + 13, GROUND - 9, (40, 52, 60))
+        gw.rect(im, gx + 1, dy + 6, gx + 12, GROUND - 10, (74, 120, 128))
+        gw.rect(im, gx + 6, dy + 6, gx + 7, GROUND - 10, (40, 66, 74))
+    dx = w // 2 - 10
+    gw.rect(im, dx, dy + 8, dx + 20, GROUND - 4, (24, 18, 20))
+    gw.rect(im, dx + 2, dy + 12, dx + 18, GROUND - 6, (162, 116, 66))
+    gw.rect(im, dx + 9, dy + 12, dx + 10, GROUND - 6, (104, 70, 40))
     for i in range(7):
         gw.rect(im, w - 34, dy - 4 - i * 8, w - 12, dy - 3 - i * 8, (46, 44, 58))
     gw.rect(im, w - 35, dy - 56, w - 33, dy, (36, 34, 46))
