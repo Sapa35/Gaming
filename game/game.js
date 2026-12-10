@@ -1,5 +1,4 @@
 /* 赛博道士 · 清场 v0.5
- * 一击必杀 / 二段跳(符咒) / 时停 / 弹反子弹 / 动态场景
  */
 'use strict';
 
@@ -114,6 +113,7 @@ for (const k of ['ac', 'billboard', 'awning', 'tank']) loadImg('prop_' + k, 'ass
 loadImg('fx_sky', 'assets/sprites/fx_sky.png');
 
 loadImg('ult_idle', 'assets/sprites/ult_idle.png');
+loadImg('txt_victory', 'assets/sprites/txt_victory.png');
 for (const k of ['rail', 'debris']) loadImg('fg_' + k, 'assets/sprites/fg_' + k + '.png');
 for (const k of ['mid_b1','mid_b2','mid_b3','mid_b4','mid_b5','mid_b6']) loadImg(k, 'assets/sprites/' + k + '.png');
 
@@ -1480,7 +1480,6 @@ function drawHUD() {
   ctx.fill();
   ctx.font = '9px monospace';
   ctx.fillStyle = '#8f8a9c';
-  ctx.fillText('一击必杀', 34, 22);
 
   const bx = 12, by = 34, bw = 90, bh = 6;
   ctx.fillStyle = '#221c2e'; ctx.fillRect(bx, by, bw, bh);
@@ -1505,32 +1504,36 @@ function drawOverlay() {
     ctx.fillStyle = 'rgba(8,6,14,0.74)'; ctx.fillRect(0, 0, W, H);
     ctx.textAlign = 'center';
     ctx.fillStyle = '#f2eee6'; ctx.font = 'bold 26px monospace';
-    ctx.fillText('赛博道士 · 清场', W / 2, 108);
+    ctx.fillText('道 士 - 零', W / 2, 108);
     ctx.font = '11px monospace'; ctx.fillStyle = '#8fe9ff';
     ctx.fillText('移动 ← → / A D      跳跃 K（二段跳）', W / 2, 154);
     ctx.fillText('攻击 J（可弹反子弹）      翻滚 L      时停 空格', W / 2, 172);
     ctx.fillStyle = '#ffd9a0';
-    ctx.fillText('一刀必杀：你也一样 · 清空三波即通关', W / 2, 200);
+    ctx.font = '10px monospace';
+    ctx.fillText('（退散 10 个敌人试试）', W / 2, 196);
     ctx.fillStyle = '#6f6880';
     ctx.fillText(IS_TOUCH ? '点击画面开始' : '按 Enter 或 点击画面开始', W / 2, 224);
     ctx.textAlign = 'left';
   } else if (gameState === 'win') {
     ctx.fillStyle = 'rgba(8,6,14,0.74)'; ctx.fillRect(0, 0, W, H);
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#8fe9ff'; ctx.font = 'bold 26px monospace';
-    ctx.fillText('清场完成', W / 2, 150);
+    const tv = spr('txt_victory');
+    if (tv && tv.complete) {
+      const tw = 300, th = tv.height * tw / tv.width;
+      ctx.drawImage(tv, W / 2 - tw / 2, 92, tw, th);
+    }
     ctx.font = '12px monospace'; ctx.fillStyle = '#f2eee6';
-    ctx.fillText('一刀未死，漂亮', W / 2, 184);
+    ctx.fillText('一刀未死，漂亮', W / 2, 214);
     ctx.fillStyle = '#ffd9a0';
-    ctx.fillText(IS_TOUCH ? '点击画面 / 重来按钮' : '按 R 再来一局', W / 2, 210);
+    ctx.fillText(IS_TOUCH ? '点击画面 / 重来按钮' : '按 R 再来一局', W / 2, 240);
     ctx.textAlign = 'left';
   } else if (player.dead) {
     ctx.fillStyle = 'rgba(40,4,12,0.62)'; ctx.fillRect(0, 0, W, H);
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#ff5a6e'; ctx.font = 'bold 24px monospace';
-    ctx.fillText('一刀毙命', W / 2, 160);
-    ctx.fillStyle = '#f2eee6'; ctx.font = '12px monospace';
-    ctx.fillText(IS_TOUCH ? '点击画面或红色按钮重来' : '按 R 或 Enter 重来', W / 2, 190);
+    ctx.fillStyle = '#ff5a6e'; ctx.font = 'bold 34px monospace';
+    ctx.fillText('道 心 破 碎', W / 2, 168);
+    ctx.fillStyle = '#f2eee6'; ctx.font = '10px monospace';
+    ctx.fillText(IS_TOUCH ? '点击画面或红色按钮重来' : '按 R 或 Enter 重来', W / 2, 198);
     ctx.textAlign = 'left';
   }
 }
