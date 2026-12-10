@@ -5,7 +5,8 @@
 
 const W = 640, H = 360, GROUND = 300;
 const WORLD_W = 3840;                 // 关卡总宽（6 屏）
-let camX = 0;                         // 摄像机左边界
+let camX = 0;
+let gateX = 0;                        // >0 时玩家不能越过（战斗中）                         // 摄像机左边界
 const LEVEL_BG = ['bg_a', 'bg_b', 'bg_c'];   // 640 宽背景板，循环平铺
 const GRAV = 1500, MAXFALL = 700;
 
@@ -402,6 +403,7 @@ function updatePlayer(dt) {
 
   player.vy += GRAV * dt;
   player.vy = Math.min(player.vy, MAXFALL);
+  if (gateX > 0 && player.x > gateX) { player.x = gateX; player.vx = Math.min(player.vx, 0); }
   const wasAir = !player.onGround, fallSpeed = player.vy;
   moveBody(player, dt);
   if (player.onGround) {
@@ -493,9 +495,9 @@ function moveBody(b, dt) {
 const enemies = [];
 const projectiles = [];
 const BOT = {
-  reaper: { spd: 86, w: 22, h: 54, range: 46, cd: 0.85 },
-  brute:  { spd: 54, w: 30, h: 58, range: 56, cd: 1.3 },
-  sniper: { spd: 58, w: 22, h: 54, cd: 1.5 },
+  reaper: { spd: 128, w: 22, h: 54, range: 46, cd: 0.85 },
+  brute:  { spd: 88, w: 30, h: 58, range: 56, cd: 1.3 },
+  sniper: { spd: 76, w: 22, h: 54, cd: 1.5 },
   drone:  { spd: 66, w: 22, h: 30, cd: 1.7 }
 };
 function spawnEnemy(type, x) {
@@ -651,7 +653,7 @@ function startGame() {
   player.iframes = 0.8; player.blink = false; player.attackT = 0;
   player.jumps = 2; player.squash = 1; player.lean = 0;
   camX = 0;
-  boss.alive = false; boss.dead = false; boss.hp = boss.maxHp;
+  boss.alive = false; boss.dead = false; boss.hp = boss.maxHp; gateX = 0;
   for (const sp of SPAWNS) sp.done = false;
   waveIndex = -1; waveTimer = 0.8; winT = 0; gameState = 'play';
   ts.active = false; ts.t = 0; ts.cd = 0;
@@ -723,12 +725,31 @@ function updateBoss(dt) {
 function updateWaves(dt) {
   if (gameState !== 'play' || player.dead) return;
   if (!boss.alive && !boss.dead && player.x > BOSS_X - 300) spawnBoss();
+
   for (const sp of SPAWNS) {
-    if (!sp.done && player.x > sp.x - 40) {
-      sp.done = true;
-      for (const [t, x] of sp.list) spawnEnemy(t, x);
-      addShake(1.5);
+    if (gateX > 0) break;                      // 一次只打一场
+    if (sp.done || player.x < sp.x - 260) continue;
+    sp.done = true;
+    // 刷在玩家前方（屏幕外一点点），保证一定迎面遇上
+    let i = 0;
+    for (const [t] of sp.list) {
+      const sx = Math.min(WORLD_W - 80, player.x + 220 + i * 64);
+      spawnEnemy(t, sx);
+      i++;
     }
+    gateX = Math.min(WORLD_W - 40, player.x + 360);
+    addShake(1.5);
+    sfx('banish');
+  }
+
+  // 清场即解除封锁
+  if (gateX > 0 && !enemies.some(e => !e.dead)) gateX = 0;
+
+  // 掉队的敌人：距离玩家太远就拉回前方，避免一路无人
+  for (const e of enemies) {
+    if (e.dead) continue;
+    if (e.x < player.x - 620) e.x = Math.min(WORLD_W - 90, player.x + 300 + Math.random() * 120);
+    else if (e.x > player.x + 900) e.x = player.x + 420;
   }
 }
 
@@ -869,6 +890,26 @@ function drawSeamPillar(px) {
   // 青色小灯
   ctx.fillStyle = 'rgba(64,222,238,0.75)';
   ctx.fillRect(x - 1, 84, 2, 2);
+  ctx.restore();
+}
+
+function drawGate() {
+  if (gateX <= 0) return;
+  const x = gateX + 14;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const g = ctx.createLinearGradient(x - 22, 0, x + 22, 0);
+  g.addColorStop(0, 'rgba(255,90,110,0)');
+  g.addColorStop(0.5, 'rgba(255,90,110,0.22)');
+  g.addColorStop(1, 'rgba(255,90,110,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(x - 22, 90, 44, GROUND - 90);
+  ctx.strokeStyle = 'rgba(255,140,160,0.55)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x, 100);
+  ctx.lineTo(x, GROUND);
+  ctx.stroke();
   ctx.restore();
 }
 
@@ -1356,6 +1397,7 @@ function render(dt) {
   ctx.translate(-W / 2 + sx, -H / 2 + sy);
   ctx.translate(-Math.round(camX), 0);
   drawPlatforms();
+  drawGate();
   drawBoss();
 
   const sorted = [...enemies].sort((a, b) => a.y - b.y);
