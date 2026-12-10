@@ -6,6 +6,7 @@ const W = 640, H = 360, GROUND = 300;
 const WORLD_W = 3840;                 // 关卡总宽（6 屏）
 let camX = 0;
 let gateX = 0;
+let deathT = 0;                     // 死亡后计时（用于碎裂动画）
 const ULT_NEED = 10;                 // 击杀数达标才能放大招
 let killCount = 0, ultReady = false;
 const ult = { active: false, hp: 0, maxHp: 8, t: 0, swordT: 0, cd: 0 };                        // >0 时玩家不能越过（战斗中）
@@ -707,7 +708,7 @@ function startGame() {
   player.jumps = 2; player.squash = 1; player.lean = 0;
   camX = 0;
   boss.alive = false; boss.dead = false; boss.hp = boss.maxHp; gateX = 0;
-  pendingSpawns.length = 0; killCount = 0; ultReady = false; ult.active = false; ult.hp = 0;
+  pendingSpawns.length = 0; deathT = 0; killCount = 0; ultReady = false; ult.active = false; ult.hp = 0;
   for (const sp of SPAWNS) sp.done = false;
   waveIndex = -1; waveTimer = 0.8; winT = 0; gameState = 'play';
   ts.active = false; ts.t = 0; ts.cd = 0;
@@ -1531,7 +1532,7 @@ function drawOverlay() {
   } else if (player.dead) {
     ctx.fillStyle = 'rgba(40,4,12,0.62)'; ctx.fillRect(0, 0, W, H);
     ctx.textAlign = 'center';
-    const fi = Math.min(3, Math.floor(player.animT / 0.11));
+    const fi = Math.min(3, Math.floor(deathT / 0.12));
     const td = spr('txt_death_' + fi);
     if (td && td.complete) {
       const dw = 380, dh = td.height * dw / td.width;
@@ -1778,6 +1779,7 @@ function update(dt) {
   if (hitstop > 0) { hitstop -= dt; return; }
 
   flash = Math.max(0, flash - dt * 3);
+  if (player.dead) deathT += dt;
   zoomPunch *= Math.pow(0.02, dt);
   if (shake.t > 0) { shake.t -= dt; shake.mag *= Math.pow(0.02, dt); }
 
