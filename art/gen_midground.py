@@ -131,38 +131,40 @@ def roof_clutter(im, x0, x1, y, seed):
         gw.rect(im, tx + 12, y - 3, tx + 14, y, (36, 38, 50))
 
 
-def shop(seed=11, w=300, h=210):
+def shop(seed=11, w=168, h=132, name="mid_shop"):
     """两层商店楼：底层店面 + 一层住宅窗 + 空调外机。"""
     im, neon = blank(w, h), blank(w, h)
     top = h - 210  # 顶面在模块内 0
     wall(im, 1, 6, w - 2, h - 1, seed)
     roof_y = cornice(im, 0, w - 1, 6)
 
-    floors = max(1, (h - 110) // FLOOR_H)
+    gf = min(70, max(44, int(h * 0.45)))
+    floors = max(1, (h - gf - 22) // FLOOR_H)
     floor_windows(im, neon, 4, w - 6, 8, floors, seed + 5)
     balcony(im, 16, 108, 8 + WIN_H + 12, seed + 21)
     balcony(im, 150, w - 24, 8 + FLOOR_H + WIN_H + 12, seed + 22)
     pipes(im, 4, w - 6, 10, h - 100, seed + 23)
     roof_clutter(im, 6, w - 8, 6, seed + 24)
-    gw.sign_vertical(im, neon, w - 22, 18, h - 96, RED_D, [3, 6, 9], seed + 9, 14)
-    ay = shop_front(im, neon, 6, w - 8, h - 96, seed + 11)
+    if h - gf - 22 > 42:
+        gw.sign_vertical(im, neon, w - 20, 16, h - gf - 8, RED_D, [3, 6, 9], seed + 9, 12)
+    ay = shop_front(im, neon, 6, w - 8, h - gf, seed + 11)
     ac_row(im, 8, w - 20, 40, seed + 3)
     gw.pot_plant(im, 14, GROUND - 4, seed + 7)
 
     im.alpha_composite(neon.filter(ImageFilter.GaussianBlur(3)).point(lambda v: int(v * 0.6)))
     im.alpha_composite(neon)
-    SURFACES["mid_shop"] = {"roof": roof_y, "awning": ay, "w": w, "h": h}
+    SURFACES[name] = {"roof": roof_y, "awning": ay, "w": w, "h": h}
     return im
 
 
-def fruit(seed=22, w=210, h=180):
+def fruit(seed=22, w=148, h=108, name="mid_fruit"):
     """水果摊：矮楼 + 摊棚 + 木箱。"""
     im, neon = blank(w, h), blank(w, h)
     wall(im, 1, 4, w - 2, h - 1, seed, base=(58, 46, 38))
     roof_y = cornice(im, 0, w - 1, 4)
     floor_windows(im, neon, 4, w - 6, 6, max(1, (h - 80) // FLOOR_H), seed + 4)
 
-    sy = h - 74
+    sy = h - min(58, max(40, int(h * 0.42)))
     gw.rect(im, 4, sy - 6, w - 5, sy - 2, (56, 50, 42))
     gw.rect(im, 4, sy - 6, w - 5, sy - 5, (104, 94, 78))
     for x in range(6, w - 6, 20):
@@ -180,16 +182,16 @@ def fruit(seed=22, w=210, h=180):
     gw.lantern(im, neon, w - 26, sy - 12, 8, 11, 1)
     im.alpha_composite(neon.filter(ImageFilter.GaussianBlur(4)).point(lambda v: int(v * 0.6)))
     im.alpha_composite(neon)
-    SURFACES["mid_fruit"] = {"roof": roof_y, "awning": sy - 6, "w": w, "h": h}
+    SURFACES[name] = {"roof": roof_y, "awning": sy - 6, "w": w, "h": h}
     return im
 
 
-def arcade(seed=33, w=250, h=230):
+def arcade(seed=33, w=196, h=156, name="mid_arcade"):
     """游戏机房 / 酒店：霓虹灯箱 + 门厅 + 外挂楼梯。"""
     im, neon = blank(w, h), blank(w, h)
     wall(im, 1, 6, w - 2, h - 1, seed, base=(50, 44, 62))
     roof_y = cornice(im, 0, w - 1, 6)
-    floor_windows(im, neon, 4, w - 6, 8, max(1, (h - 96) // FLOOR_H), seed + 4)
+    floor_windows(im, neon, 4, w - 6, 8, max(1, (h - min(64, max(46, int(h * 0.42))) - 18) // FLOOR_H), seed + 4)
 
     # 霓虹灯箱（细长，贴近背景招牌比例）
     bx0, bx1, by = 14, w - 16, 16
@@ -199,7 +201,7 @@ def arcade(seed=33, w=250, h=230):
     gw.rect(im, bx0 + 1, by + 24, bx1 - 1, by + 25, MAG)
     gw.glass_text(im, bx0 + 8, by + 8, [1, 2, 3], CYAN, 1, 3)
 
-    dy = h - 88
+    dy = h - min(64, max(46, int(h * 0.42)))
     gw.rect(im, 14, dy, w - 15, GROUND - 3, (14, 12, 22))
     gw.rect(im, 16, dy + 3, w - 17, GROUND - 5, (92, 64, 42))
     gw.rect(im, 20, dy + 6, w - 21, GROUND - 8, (168, 118, 66))
@@ -210,16 +212,33 @@ def arcade(seed=33, w=250, h=230):
 
     im.alpha_composite(neon.filter(ImageFilter.GaussianBlur(4)).point(lambda v: int(v * 0.7)))
     im.alpha_composite(neon)
-    SURFACES["mid_arcade"] = {"roof": roof_y, "awning": dy, "w": w, "h": h}
+    SURFACES[name] = {"roof": roof_y, "awning": dy, "w": w, "h": h}
     return im
+
+
+BUILDINGS = [
+  # (名称, 类型, 宽, 高)  —— 高矮错落，宽度 140~230
+  ("mid_b1", "shop",   168, 132),
+  ("mid_b2", "fruit",  148, 108),
+  ("mid_b3", "arcade", 196, 156),
+  ("mid_b4", "shop",   212, 118),
+  ("mid_b5", "fruit",  160, 150),
+  ("mid_b6", "arcade", 176, 124),
+]
 
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    for name, fn in (("mid_shop", shop), ("mid_fruit", fruit), ("mid_arcade", arcade)):
-        im = fn()
+    for idx, (name, kind, w, h) in enumerate(BUILDINGS):
+        seed = 40 + idx * 13
+        if kind == "shop":
+            im = shop(seed, w, h, name)
+        elif kind == "fruit":
+            im = fruit(seed, w, h, name)
+        else:
+            im = arcade(seed, w, h, name)
         im.save(os.path.join(OUT, name + ".png"))
-        print(name, im.size, SURFACES[name])
+        print(name, kind, im.size, SURFACES.get(name))
 
 
 if __name__ == "__main__":
