@@ -46,7 +46,7 @@ function showBroken() {
 }
 
 for (const [a, n] of Object.entries(HERO_ANIMS))
-  for (let i = 0; i < n; i++) loadImg(`hero_${a}_${i}`, `assets/sprites_hd/hero_${a}_${String(i).padStart(2, '0')}.png`);
+  for (let i = 0; i < n; i++) loadImg(`hero_${a}_${i}`, `assets/sprites/hero_${a}_${String(i).padStart(2, '0')}.png`);
 for (const t of BOT_TYPES)
   for (const [a, n] of Object.entries(BOT_ANIMS))
     for (let i = 0; i < n; i++) loadImg(`enemy_${t}_${a}_${i}`, `assets/sprites/enemy_${t}_${a}_${String(i).padStart(2, '0')}.png`);
@@ -525,8 +525,7 @@ function drawSprite(key, x, y, flip, flashOn, extraRot = 0, scaleY = 1) {
   if (flip) ctx.scale(-1, 1);
   if (scaleY !== 1) ctx.scale(1, scaleY);
   if (flashOn) ctx.filter = 'brightness(2.6) saturate(0.4)';
-  const k = im.height > 96 ? 0.5 : 1;      // 128px 高清主角 -> 逻辑 64
-  ctx.drawImage(im, -im.width * k / 2, -im.height * k, im.width * k, im.height * k);
+  ctx.drawImage(im, -im.width / 2, -im.height);
   ctx.restore();
 }
 
