@@ -407,7 +407,7 @@ function charm(x, y, n = 1, spread = 60, up = 120) {
   }
 }
 function banishWord(x, y) {
-  words.push({ x, y, t: 0, life: 0.72 });
+  words.push({ x, y, t: 0, life: 1.05 });
 }
 function addShake(mag) { shake.mag = Math.max(shake.mag, mag); shake.t = 0.22; }
 
@@ -1015,7 +1015,7 @@ function drawWords() {
     g.drawImage(tex, 0, 0);
 
     // 30% 起开始自下而上燃烧
-    const burn = k < 0.30 ? 0 : (k - 0.30) / 0.70;
+    const burn = k < 0.45 ? 0 : (k - 0.45) / 0.55;
     let front = TH;
     if (burn > 0) {
       front = TH * (1 - burn);
