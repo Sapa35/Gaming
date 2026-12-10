@@ -112,7 +112,7 @@ loadImg('talisman', 'assets/talisman.png');
 for (const k of ['bg_a', 'bg_b', 'bg_c']) loadImg(k, 'assets/sprites/' + k + '.png');
 for (const k of ['ac', 'billboard', 'awning', 'tank']) loadImg('prop_' + k, 'assets/sprites/prop_' + k + '.png');
 loadImg('fx_sky', 'assets/sprites/fx_sky.png');
-for (let i = 0; i < 3; i++) loadImg('ult_atk_' + i, 'assets/sprites/ult_atk_' + i + '.png');
+
 loadImg('ult_idle', 'assets/sprites/ult_idle.png');
 for (const k of ['rail', 'debris']) loadImg('fg_' + k, 'assets/sprites/fg_' + k + '.png');
 for (const k of ['mid_b1','mid_b2','mid_b3','mid_b4','mid_b5','mid_b6']) loadImg(k, 'assets/sprites/' + k + '.png');
@@ -1004,14 +1004,7 @@ function drawGate() {
 }
 
 function ultFrame() {
-  const p = player;
-  if (p.state === 'attack') {
-    const k = 1 - p.attackT / 0.30;
-    if (k < 0.32) return 'ult_atk_0';
-    if (k < 0.72) return 'ult_atk_1';
-    return 'ult_atk_2';
-  }
-  return 'ult_idle';
+  return 'ult_idle';   // 只用静止形象
 }
 
 function drawUlt() {
