@@ -8,7 +8,7 @@ import random
 import sys
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -325,8 +325,12 @@ def main():
     os.makedirs(OUT_BG, exist_ok=True)
     os.makedirs(OUT_SPR, exist_ok=True)
     for name, seed, focal in (("bg_a", 11, "temple"), ("bg_b", 27, "shop"), ("bg_c", 43, "alley")):
-        im = panel(seed, focal)
-        im.convert("RGB").save(os.path.join(OUT_BG, name + ".png"))
+        im = panel(seed, focal).convert("RGB")
+        # 背景：轻度虚化 + 压暗，和清晰的中景拉开层次
+        im = im.filter(ImageFilter.GaussianBlur(1.15))
+        im = ImageEnhance.Brightness(im).enhance(0.76)
+        im = ImageEnhance.Color(im).enhance(0.9)
+        im.save(os.path.join(OUT_BG, name + ".png"))
         print(name, im.size)
     for w in (96, 128, 160, 192):
         p = roof_platform(w, seed=w + 3)
