@@ -167,22 +167,20 @@ function rectsOverlap(a, b) {
 /* ------------------------------------------------------------------ fx pools */
 const particles = [], slashes = [], rings = [], charms = [], words = [], bagua = [];
 const ghosts = [];            // 赛博拖尾残影
-const GHOST_BUCKETS = 12;     // 色相分档，预烘焙避免每帧 filter
 const ghostCache = new Map();
 
-function ghostSprite(key, hue) {
-  const b = Math.floor(((hue % 360) + 360) % 360 / (360 / GHOST_BUCKETS)) % GHOST_BUCKETS;
-  const ck = key + '|' + b;
-  let c = ghostCache.get(ck);
+function ghostSprite(key) {
+  let c = ghostCache.get(key);
   if (c) return c;
   const src = spr(key);
   if (!src || !src.complete) return null;
   c = document.createElement('canvas');
   c.width = src.width; c.height = src.height;
   const g2 = c.getContext('2d');
-  g2.filter = `hue-rotate(${b * (360 / GHOST_BUCKETS)}deg) saturate(2.0) brightness(1.35)`;
+  // 烘成金色：去色 → 提饱和 → 微暖色相
+  g2.filter = 'sepia(1) saturate(2.8) brightness(1.45) hue-rotate(-8deg)';
   g2.drawImage(src, 0, 0);
-  ghostCache.set(ck, c);
+  ghostCache.set(key, c);
   return c;
 }
 const shake = { t: 0, mag: 0 };
@@ -1102,36 +1100,34 @@ function render(dt) {
   }
 
   for (const b of bagua) drawBagua(b);
-  // —— 赛博拖尾：色相流动的残影（时停时叠加色散与光束）
+  // —— 金色拖尾（时停时更亮、带柔光叠影）
   const frameKey = heroFrame();
   for (const g of ghosts) {
     const k = 1 - g.t / g.life;
     const hot = g.ts;
-    const main = ghostSprite(frameKey, g.hue);
+    const main = ghostSprite(frameKey);
     if (!main) continue;
     ctx.save();
     ctx.globalCompositeOperation = hot ? 'screen' : 'lighter';
     ctx.translate(g.x, g.y);
     if (g.facing < 0) ctx.scale(-1, 1);
     if (hot) {
-      // 色散：两张不同色相的偏移副本
-      const left = ghostSprite(frameKey, g.hue);
-      const right = ghostSprite(frameKey, g.hue + 180);
-      ctx.globalAlpha = 0.12 * k;
-      if (left) ctx.drawImage(left, -main.width / 2 - 2, -main.height);
-      if (right) ctx.drawImage(right, -main.width / 2 + 2, -main.height);
-      ctx.globalAlpha = 0.26 * k;
-      ctx.drawImage(main, -main.width / 2, -main.height);
-      // 尾部霓虹拉丝
+      // 柔光叠影：两层错位金影
+      ctx.globalAlpha = 0.10 * k;
+      ctx.drawImage(main, -main.width / 2 - 2, -main.height);
+      ctx.drawImage(main, -main.width / 2 + 2, -main.height);
       ctx.globalAlpha = 0.30 * k;
-      ctx.strokeStyle = `hsl(${g.hue.toFixed(0)}, 100%, 70%)`;
+      ctx.drawImage(main, -main.width / 2, -main.height);
+      // 尾部金色拉丝
+      ctx.globalAlpha = 0.32 * k;
+      ctx.strokeStyle = 'rgba(255, 214, 130, 0.9)';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.moveTo(-g.facing * 10, -6);
       ctx.lineTo(-g.facing * (26 + 34 * k), -6);
       ctx.stroke();
     } else {
-      ctx.globalAlpha = 0.34 * k;
+      ctx.globalAlpha = 0.36 * k;
       ctx.drawImage(main, -main.width / 2, -main.height);
     }
     ctx.restore();
@@ -1288,17 +1284,6 @@ function update(dt) {
     if (s.delay > 0) { s.delay -= dt; continue; }
     s.t += dt * (ts.active ? 0.4 : 1);
     if (s.t >= s.dur) slashes.splice(i, 1);
-  }
-  if (ts.active && Math.abs(player.vx) > 60 && Math.random() < 0.55) {
-    particles.push({
-      x: player.x - player.facing * (10 + Math.random() * 18),
-      y: player.y - 6 - Math.random() * 40,
-      vx: -player.facing * (30 + Math.random() * 70),
-      vy: (Math.random() - 0.5) * 40,
-      life: 0.25 + Math.random() * 0.3, max: 0.55,
-      col: `hsl(${(clock * 620 + Math.random() * 120) % 360}, 100%, 72%)`,
-      r: 1 + Math.random() * 1.6, g: 0
-    });
   }
   for (let i = ghosts.length - 1; i >= 0; i--) {
     const g = ghosts[i];
