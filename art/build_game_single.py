@@ -20,7 +20,7 @@ def collect():
     items = {}
     for anim, n in HERO.items():
         for i in range(n):
-            p = os.path.join(ASSETS, "sprites_hd", f"hero_{anim}_{i:02d}.png")
+            p = os.path.join(ASSETS, "sprites", f"hero_{anim}_{i:02d}.png")
             items[f"hero_{anim}_{i}"] = p
     for t in TYPES:
         for anim, n in BOTS.items():

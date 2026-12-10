@@ -525,7 +525,7 @@ function drawSprite(key, x, y, flip, flashOn, extraRot = 0, scaleY = 1) {
   if (flip) ctx.scale(-1, 1);
   if (scaleY !== 1) ctx.scale(1, scaleY);
   if (flashOn) ctx.filter = 'brightness(2.6) saturate(0.4)';
-  ctx.drawImage(im, -im.width / 2, -im.height);
+  ctx.drawImage(im, -im.width, -im.height, im.width * 2, im.height * 2);
   ctx.restore();
 }
 
@@ -839,7 +839,7 @@ function drawPlayer() {
   ctx.rotate(player.lean);
   ctx.scale(2 - player.squash, player.squash);
   if (player.facing < 0) ctx.scale(-1, 1);
-  ctx.drawImage(im, -im.width / 2, -im.height);
+  ctx.drawImage(im, -im.width, -im.height, im.width * 2, im.height * 2);
   ctx.restore();
 }
 
