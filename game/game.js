@@ -790,7 +790,28 @@ function botFrame(e) {
   return `enemy_${t}_idle_${Math.floor(e.t * 6) % 4}`;
 }
 
+function drawMoon() {
+  // 整个关卡只有一轮月亮，几乎不跟随（0.06 视差）
+  const mx = 300 - camX * 0.06, my = 76;
+  ctx.save();
+  const halo = ctx.createRadialGradient(mx, my, 6, mx, my, 76);
+  halo.addColorStop(0, 'rgba(196,186,236,0.16)');
+  halo.addColorStop(1, 'rgba(196,186,236,0)');
+  ctx.fillStyle = halo;
+  ctx.beginPath(); ctx.arc(mx, my, 76, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#cecae2';
+  ctx.beginPath(); ctx.arc(mx, my, 11, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#dcd8ee';
+  ctx.beginPath(); ctx.arc(mx - 1, my - 2, 9, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(190,184,214,0.85)';
+  for (const [cx, cy, cr] of [[-3, -1, 2], [2, 3, 3], [4, -4, 2], [-2, 4, 1]]) {
+    ctx.beginPath(); ctx.arc(mx + cx, my + cy, cr, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
 function drawLevelBg() {
+  drawMoon();
   const pick = i => LEVEL_BG[((i % LEVEL_BG.length) + LEVEL_BG.length) % LEVEL_BG.length];
 
   // 远景建筑：0.55 视差，只画地面以上
@@ -1475,6 +1496,7 @@ function render(dt) {
     ctx.translate(W / 2, H / 2);
     ctx.scale(z, z);
     ctx.translate(-W / 2 + sx, -H / 2 + sy);
+    ctx.translate(-Math.round(camX), 0);
     for (const g of ghosts) {
       const k2 = 1 - g.t / g.life;
       if (!g.ts) continue;
@@ -1494,6 +1516,7 @@ function render(dt) {
       ctx.translate(W / 2, H / 2);
       ctx.scale(z, z);
       ctx.translate(-W / 2 + sx, -H / 2 + sy);
+      ctx.translate(-Math.round(camX), 0);
       drawPlayer();
       ctx.restore();
     }
@@ -1514,7 +1537,10 @@ function render(dt) {
     ctx.globalAlpha = flash * 0.5; ctx.fillStyle = '#ffd9e0';
     ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
   }
-  drawWords();          // 画在闪白之上，出现即可见
+  ctx.save();
+  ctx.translate(-Math.round(camX), 0);   // 符咒用世界坐标
+  drawWords();                            // 画在闪白之上，出现即可见
+  ctx.restore();
   drawHUD();
   drawOverlay();
   document.body.classList.toggle('can-restart',

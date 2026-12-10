@@ -35,7 +35,7 @@ def wrap_layer(layer, dx):
 def panel(seed, focal="temple"):
     random.seed(seed)
     np.random.seed(seed & 0xFFFF)
-    base = gw.sky()
+    base = gw.sky(moon=False)   # 月亮由游戏单独绘制，平铺时不会重复
     base.alpha_composite(gw.far_city())
 
     apt = gw.apartments()

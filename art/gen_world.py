@@ -193,7 +193,7 @@ def glass_text(img, x, y, idxs, col, s=1, gap=2):
 
 
 # ---------------------------------------------------------------- sky
-def sky():
+def sky(moon=True):
     img = new(W, H)
     for y in range(H):
         t = y / (H - 1)
@@ -212,6 +212,8 @@ def sky():
     img.alpha_composite(gl.filter(ImageFilter.GaussianBlur(26)))
 
     # moon: low, just left of the gate roof
+    if not moon:
+        return img
     mx, my, mr = 292, 76, 11
     halo = new(W, H)
     for rr in range(42, 6, -2):
