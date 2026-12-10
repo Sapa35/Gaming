@@ -6,7 +6,8 @@
 const W = 640, H = 360, GROUND = 300;
 const WORLD_W = 3840;                 // 关卡总宽（6 屏）
 let camX = 0;
-let gateX = 0;                        // >0 时玩家不能越过（战斗中）                         // 摄像机左边界
+let gateX = 0;                        // >0 时玩家不能越过（战斗中）
+const pendingSpawns = [];             // 待入场敌人（画面外）                         // 摄像机左边界
 const LEVEL_BG = ['bg_a', 'bg_b', 'bg_c'];   // 640 宽背景板，循环平铺
 const GRAV = 1500, MAXFALL = 700;
 
@@ -683,6 +684,7 @@ function startGame() {
   player.jumps = 2; player.squash = 1; player.lean = 0;
   camX = 0;
   boss.alive = false; boss.dead = false; boss.hp = boss.maxHp; gateX = 0;
+  pendingSpawns.length = 0;
   for (const sp of SPAWNS) sp.done = false;
   waveIndex = -1; waveTimer = 0.8; winT = 0; gameState = 'play';
   ts.active = false; ts.t = 0; ts.cd = 0;
@@ -760,17 +762,12 @@ function updateWaves(dt) {
       if (sp.done || player.x < sp.x - 260) continue;
       sp.done = true;
       gateX = Math.min(WORLD_W - 40, player.x + 560);
-      // 在封锁线以内均匀铺开，彼此拉开距离
-      const n = sp.list.length;
-      const lo = player.x + 190, hi = gateX - 90;
-      const step = n > 1 ? (hi - lo) / (n - 1) : 0;
-      let i = 0;
+      // 在画面外生成，逐个走进来（错开 0.32s）
+      const sx = Math.min(gateX - 60, player.x + 430);
+      let d = 0;
       for (const [t] of sp.list) {
-        const sx = n > 1 ? lo + step * i : lo + 90;
-        spawnEnemy(t, sx);
-        ring(sx, GROUND - 30, 6, 46, '#ff8aa0', 0.35, 2);
-        puff(sx, GROUND - 20, 8, '#ffb0c0', 90, 0.4);
-        i++;
+        pendingSpawns.push({ t, x: sx + Math.random() * 24, delay: d });
+        d += 0.32;
       }
       addShake(1.5);
       sfx('banish');
@@ -778,8 +775,19 @@ function updateWaves(dt) {
     }
   }
 
-  // 清场即解除封锁（没有活着的敌人）
-  if (gateX > 0 && !enemies.some(e => !e.dead)) gateX = 0;
+  // 待生成队列（画面外走进来）
+  for (let i = pendingSpawns.length - 1; i >= 0; i--) {
+    const q = pendingSpawns[i];
+    q.delay -= dt;
+    if (q.delay <= 0) {
+      spawnEnemy(q.t, q.x);
+      ring(q.x, GROUND - 30, 5, 34, '#ff8aa0', 0.3, 2);
+      pendingSpawns.splice(i, 1);
+    }
+  }
+
+  // 清场即解除封锁（没有活着的敌人，且队列已空）
+  if (gateX > 0 && pendingSpawns.length === 0 && !enemies.some(e => !e.dead)) gateX = 0;
 
   // 战斗中：把所有敌人夹在封锁线以内，防止狙击手站在墙外
   if (gateX > 0) {
