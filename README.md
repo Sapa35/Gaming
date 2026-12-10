@@ -61,7 +61,13 @@ share/                发给朋友的压缩包
 
 ## 版本变更记录
 
-### v0.20 — 美术管线规范化（当前）
+### v0.21 — 跑步动作重做（当前）
+- 新增 rt/gen_hero_run.py：以用户给的两张跑姿为源，抠出后生成 6 帧跑动循环
+- 反向步由**下半身绕髋轴镜像**得到（不另画），叠加 2~5px 起伏
+- 自动剔除参考图里的速度线碎片（只保留最大连通块）
+- 输出 rt/out/run_cycle.png 便于对照
+
+### v0.20 — 美术管线规范化
 - 新增「美术管线规范」：`art/in/` 只作输入、`art/gen_*.py` 唯一产出、`game/assets/` 禁止手改
 - 清理废弃脚本：HD 重绘管线（gen_hero_hd / run_hd_preview）、一次性补丁脚本、旧提取脚本
 - 主角从零重建验证通过：120px / 256 色 / 误差 9.72 / 匹配 87.7%
@@ -206,6 +212,7 @@ share/                发给朋友的压缩包
 
 `ash
 python art/gen_hero_ref.py          # 主角（读 art/in/head_ref.png）
+python art/gen_hero_run.py          # 跑步循环（读 art/in/run_pose_A/B.png）
 python art/gen_robots.py            # 敌人
 python art/gen_world.py             # 场景
 python art/build_game_single.py     # 打包单文件
