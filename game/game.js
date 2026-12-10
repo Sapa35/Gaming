@@ -1012,7 +1012,7 @@ function drawUlt() {
   const im = spr('ult_avatar');
   if (!im || !im.complete) return;
   const pulse = 0.86 + 0.14 * Math.sin(t * 4);
-  const sc = 0.78;                       // 高度约 117px，与 Boss 同量级
+  const sc = 0.62;                       // 高度约 104px，与 Boss 同量级
   const w = im.width * sc, h = im.height * sc;
   const x = player.x, y = player.y + 4;
 
@@ -1033,9 +1033,10 @@ function drawUlt() {
 }
 
 function drawUltSword() {
+  if (ult.swordT <= 0) return;            // 平时的剑已画在真身贴图里
   const im = spr('ult_sword');
   if (!im || !im.complete) return;
-  const sw = ult.swordT > 0 ? ult.swordT / 0.3 : 0;
+  const sw = ult.swordT / 0.3;
   const ang = -0.75 + (1 - sw) * 1.7;      // 挥砍弧线
   ctx.save();
   ctx.translate(player.x + player.facing * 10, player.y - 46);
