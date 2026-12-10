@@ -1,5 +1,8 @@
 # 赛博道士 · 清场 (Taoist Zero)
 
+> 仓库：https://gitee.com/gaming_1/taoist-zero-game （组织 Gaming / gaming_1）
+> 说明：Gitee 对已删除仓库的路径有占位期，	aoist-zero 暂被占用，故仓库名为 	aoist-zero-game。
+
 一款赛博道士题材的 2D 像素横版动作游戏。单房间多波次，**一击必杀**，主打「弹反 + 时停 + 二段跳」的爽快节奏。
 
 美术、动画、特效、场景全部为程序化生成的自制资源（Python + Pillow），不依赖任何商业素材。
@@ -109,6 +112,31 @@ share/                发给朋友的压缩包
 - 320×240 单房间原型
 
 ---
+
+## 自动同步（无需手动推送）
+
+本仓库配置了自动同步，**改完代码不需要手动 push**：
+
+| 机制 | 触发 | 行为 |
+| --- | --- | --- |
+| post-commit 钩子 | 任意一次 git commit | 立即后台推送（uto_push.ps1 -PushOnly） |
+| 计划任务 TaoistZero-AutoSync | 每 30 分钟 | pull → 有改动自动 commit → push |
+
+**凭据**：Gitee 私人令牌经 Windows DPAPI 加密存于 .git\dsh_cred.dpapi，只有本机本账户能解密，且不会被提交。
+
+`powershell
+# 首次或更换令牌
+powershell -ExecutionPolicy Bypass -File tools\remember_token.ps1
+
+# 手动触发一次完整同步
+powershell -ExecutionPolicy Bypass -File tools\auto_push.ps1
+
+# 注册 / 移除计划任务
+tools\安装自动同步.bat
+schtasks /delete /tn TaoistZero-AutoSync /f
+`
+
+> 撤销自动化：删除 Gitee 上的私人令牌即可，推送会失败并提示重新配置。
 
 ## 后续更新工作流
 
