@@ -50,8 +50,14 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   for (let i = 0; i < 30; i++) {
     await ev("player.x = Math.min(player.x + 5, " + (JSON.parse(d0).x - 60) + "); DBG.step(0.05)");
   }
-  const d1 = await ev("JSON.stringify((() => { const d = enemies.filter(e=>e.type==='drone'&&!e.dead)[0]; return d ? {x:Math.round(d.x), dxToPlayer: Math.round(d.x - player.x)} : null; })())");
+  const d1 = await ev("JSON.stringify((() => { const d = enemies.filter(e=>e.type==='drone'&&!e.dead)[0]; return d ? {x:Math.round(d.x), y:Math.round(d.y), dxToPlayer: Math.round(d.x - player.x)} : null; })())");
   console.log('after approach', d1);
+
+  // 纵向：玩家跳起来靠近，无人机高度不应跟随
+  const y0 = JSON.parse(d1).y;
+  for (let i = 0; i < 20; i++) await ev('player.y = 200; DBG.step(0.05)');
+  const y1 = await ev("JSON.stringify((() => { const d = enemies.filter(e=>e.type==='drone'&&!e.dead)[0]; return d ? Math.round(d.y) : null; })())");
+  console.log('player at y=200 -> drone y:', y1, '(初始 ' + y0 + ', 允许 ±12 浮动)');
 
   // 数一次射击产生几发子弹
   const before = await ev('projectiles.length');

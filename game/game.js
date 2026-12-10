@@ -451,9 +451,10 @@ function updateEnemies(dt) {
         if (e.cd <= 0 && dist < 320) { e.state = 'aim'; e.t = 0; }
       }
     } else if (e.type === 'drone') {
-      // 只上下浮动，不再因为玩家靠近而横向后退
+      // 悬停：横纵向都不追踪玩家，只在固定高度上下浮动
       e.bob += dt * 2;
-      e.y += ((player.y - 96 + Math.sin(e.bob) * 12) - e.y) * Math.min(1, dt * 2.6);
+      if (e.baseY === undefined) e.baseY = e.y;
+      e.y = e.baseY + Math.sin(e.bob) * 12;
       e.vx = 0;
       if (e.cd <= 0) {
         // 一次只发一发，直射玩家
