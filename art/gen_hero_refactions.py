@@ -1,15 +1,16 @@
 # -*- coding: utf-8 -*-
-"""All hero actions rebuilt from the user's reference art, at the ORIGINAL size.
+"""All hero actions derived from the user's reference images only.
 
-The sprite canvas stays 64x64 (the game draws it at 2x in a 2x-canvas, so the
-on-screen size is exactly the old one). Frames are animated by rotating and
-shifting body parts of the reference, never by scaling the whole character.
+Design rule: the character must look EXACTLY like the reference art. Nothing is
+redrawn and no head is re-proportioned — the whole sprite is the reference, and
+frames differ only by small transforms (bob / lean / slight rotate / squash).
+
+Sprite: 64x64 canvas, character height 58 (the original on-screen size).
 """
-import math
 import os
 
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 IN = os.path.join(HERE, "in")
@@ -17,8 +18,8 @@ OUT = os.path.join(HERE, "..", "game", "assets", "sprites")
 OUT_ART = os.path.join(HERE, "out")
 
 CANVAS = 64
-STAND_H = 58          # 站立角色在 64 画布里的高度（与原版 59 基本一致）
-RUN_H = 55            # 跑姿略蹲
+STAND_H = 58
+RUN_H = 56
 
 
 def keep_largest(im):
@@ -54,29 +55,34 @@ def keep_largest(im):
 def load(name, height):
     im = keep_largest(Image.open(os.path.join(IN, name)).convert("RGBA"))
     w = max(1, round(im.width * height / im.height))
-    im = im.resize((w, height), Image.BOX)                 # 面积平均降采样，无振铃
-    im = im.filter(ImageFilter.UnsharpMask(radius=1, percent=90, threshold=2))
-    return im
+    return im.resize((w, height), Image.BOX)
 
 
-def rot(im, deg, about=(0.5, 0.9)):
-    """绕指定相对位置旋转（默认绕脚底），保持画布尺寸不变。"""
-    big = im.rotate(deg, resample=Image.BICUBIC, center=(im.width * about[0], im.height * about[1]))
-    return big
+def frame(im, dx=0, dy=0, deg=0.0, sx=1.0, sy=1.0, shear=0.0):
+    """把参考图放进 64 画布，只做轻微变换（默认绕脚底）。"""
+    w = max(1, int(im.width * sx))
+    h = max(1, int(im.height * sy))
+    base = im.resize((w, h), Image.BOX) if (sx != 1.0 or sy != 1.0) else im
 
+    big = Image.new("RGBA", (CANVAS * 3, CANVAS * 3), (0, 0, 0, 0))
+    x0 = CANVAS + (CANVAS - base.width) // 2
+    y0 = CANVAS + (CANVAS - base.height) - 2
+    big.alpha_composite(base, (x0, y0))
 
-def place(im, dx=0, dy=0, deg=0.0, about=(0.5, 0.95)):
-    canvas = Image.new("RGBA", (CANVAS, CANVAS), (0, 0, 0, 0))
-    layer = Image.new("RGBA", (CANVAS * 3, CANVAS * 3), (0, 0, 0, 0))
-    # 放在 3 倍画布的中间格，底部对齐
-    x0 = CANVAS + (CANVAS - im.width) // 2
-    y0 = CANVAS + (CANVAS - im.height) - 2
-    layer.alpha_composite(im, (x0, y0))
+    if shear:
+        # 水平错切：上身前倾，脚不动
+        shifted = big.transform(big.size, Image.AFFINE,
+                                (1, shear, -shear * (CANVAS * 2), 0, 1, 0),
+                                resample=Image.BICUBIC)
+        big = shifted
+
     if deg:
-        cx = x0 + im.width * about[0]
-        cy = y0 + im.height * about[1]
-        layer = layer.rotate(deg, resample=Image.BICUBIC, center=(cx, cy))
-    crop = layer.crop((CANVAS, CANVAS, CANVAS * 2, CANVAS * 2))
+        cx = x0 + base.width * 0.5
+        cy = y0 + base.height * 0.98
+        big = big.rotate(deg, resample=Image.BICUBIC, center=(cx, cy))
+
+    crop = big.crop((CANVAS, CANVAS, CANVAS * 2, CANVAS * 2))
+    canvas = Image.new("RGBA", (CANVAS, CANVAS), (0, 0, 0, 0))
     canvas.alpha_composite(crop, (dx, dy))
     return canvas
 
@@ -91,53 +97,52 @@ def build():
 
     frames = {}
 
-    # 待机：轻微起伏 + 呼吸倾斜
+    # 待机：极轻微起伏与倾斜，形象不变
     frames["idle"] = [
-        place(stand, dy=0, deg=0),
-        place(stand, dy=-1, deg=1.2),
-        place(stand, dy=-2, deg=1.8),
-        place(stand, dy=-1, deg=1.0),
+        frame(stand, dy=0, deg=0.0),
+        frame(stand, dy=-1, deg=0.8),
+        frame(stand, dy=-1, deg=1.2),
+        frame(stand, dy=0, deg=0.4),
     ]
 
-    # 跑步：两张跑姿交替 + 起伏
+    # 跑步：两张跑姿交替 + 起伏（不镜像、不换向）
     frames["run"] = [
-        place(runA, dy=0, deg=0),
-        place(runB, dy=-1, deg=-1),
-        place(runA, dy=-2, deg=-2),
-        place(runB, dy=-1, deg=-1),
-        place(runA, dy=0, deg=1),
-        place(runB, dy=-1, deg=0),
+        frame(runA, dy=0, deg=0.0),
+        frame(runB, dy=-1, deg=-0.8),
+        frame(runA, dy=-2, deg=-1.6),
+        frame(runB, dy=-1, deg=-0.8),
+        frame(runA, dy=0, deg=0.6),
+        frame(runB, dy=-1, deg=0.0),
     ]
 
-    # 挥刀：整体前倾 + 回正（以脚为轴）
+    # 挥刀：用前冲跑姿做基座，先蓄力后劈出（借参考图中的动势）
     frames["attack"] = [
-        place(stand, deg=-4),
-        place(stand, deg=2, dx=1),
-        place(stand, deg=9, dx=3),
-        place(stand, deg=5, dx=2),
-        place(stand, deg=0, dx=0),
+        frame(runB, deg=-5, dy=0),    # 蓄力后仰
+        frame(runB, deg=1, dy=-1),    # 起步
+        frame(runA, deg=8, dx=1),     # 跨步劈出
+        frame(runA, deg=3, dx=1),     # 跟随
+        frame(runB, deg=0, dy=0),     # 收势（仍用跑姿，避免跳形）
     ]
 
-    # 格挡：后仰 + 略下沉
+    # 格挡：站姿后压、略下沉
     frames["block"] = [
-        place(stand, deg=-3, dy=0),
-        place(stand, deg=-5, dy=1),
-        place(stand, deg=-3, dy=0),
+        frame(stand, deg=-2, dy=0, sy=0.99),
+        frame(stand, deg=-4, dy=1, sy=0.97),
+        frame(stand, deg=-2, dy=0, sy=0.99),
     ]
 
-    # 跳跃：整体上下 + 前后倾
+    # 跳跃：起跳拉伸 -> 空中 -> 落地压缩
     frames["jump"] = [
-        place(stand, dy=0, deg=-2),
-        place(stand, dy=-3, deg=-5),
-        place(stand, dy=-5, deg=-6),
-        place(stand, dy=-2, deg=-3),
+        frame(stand, deg=-1, dy=0, sy=0.98),
+        frame(stand, deg=-3, dy=-2, sy=1.04),
+        frame(stand, deg=-4, dy=-4, sy=1.05),
+        frame(stand, deg=-1, dy=0, sy=0.97),
     ]
 
     for action, imgs in frames.items():
         for i, im in enumerate(imgs):
             im.save(os.path.join(OUT, f"hero_{action}_{i:02d}.png"))
-    print("frames:", {k: len(v) for k, v in frames.items()})
-    return frames
+    print({k: len(v) for k, v in frames.items()})
 
 
 if __name__ == "__main__":
