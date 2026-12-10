@@ -61,7 +61,12 @@ share/                发给朋友的压缩包
 
 ## 版本变更记录
 
-### v0.22 — 跑步循环改为不镜像的两帧交替（当前）
+### v0.23 — 修复帽子镂空（所有帧）（当前）
+- 原因：帽子深色 (24,20,34) 与棋盘格 (26,20,41) 色距仅 9，超过容差就被判为背景挖空
+- 提取改为：严格容差 12 → 最大连通块 → **两次空洞回填**（形态学可能重新开洞，故补两遍）
+- 校验：22 帧主角全部 0 空洞（holes = 0）
+
+### v0.22 — 跑步循环改为不镜像的两帧交替
 - 移除“下半身镜像”方案：双腿在髋部相连，无法单独切分；整身镜像又会让朝向左右翻转
 - 现为 A/B 两姿势交替 + 2~5px 起伏，朝向恒定
 - 待补：一张“另一条腿在前”的同向跑姿，即可升级为真正的四拍循环
@@ -218,6 +223,7 @@ share/                发给朋友的压缩包
 `ash
 python art/gen_hero_ref.py          # 主角（读 art/in/head_ref.png）
 python art/gen_hero_run.py          # 跑步循环（读 art/in/run_pose_A/B.png）
+# 注意：gen_hero_ref 会重写全部 22 帧，跑完必须再跑 gen_hero_run 覆盖跑动帧
 python art/gen_robots.py            # 敌人
 python art/gen_world.py             # 场景
 python art/build_game_single.py     # 打包单文件

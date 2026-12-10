@@ -64,6 +64,33 @@ def extract():
     solid = np.array(Image.fromarray((solid * 255).astype(np.uint8))
                      .filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.MinFilter(3))) > 127
 
+    # 补齐被包住的空洞（帽子内部是深色，容易和棋盘格混淆而被挖空）
+    from collections import deque as _dq
+
+    def _flood(free, seeds):
+        hh, ww = free.shape
+        seen2 = np.zeros_like(free, dtype=bool)
+        qq = _dq()
+        for (sy, sx) in seeds:
+            if free[sy, sx] and not seen2[sy, sx]:
+                seen2[sy, sx] = True
+                qq.append((sy, sx))
+        while qq:
+            y, x = qq.popleft()
+            for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                ny, nx = y + dy, x + dx
+                if 0 <= ny < hh and 0 <= nx < ww and free[ny, nx] and not seen2[ny, nx]:
+                    seen2[ny, nx] = True
+                    qq.append((ny, nx))
+        return seen2
+
+    hh, ww = solid.shape
+    seeds = [(0, x) for x in range(ww)] + [(hh - 1, x) for x in range(ww)] + \
+            [(y, 0) for y in range(hh)] + [(y, ww - 1) for y in range(hh)]
+    for _ in range(2):
+        outside = _flood(~solid, seeds)
+        solid = solid | ((~solid) & (~outside))
+
     ys, xs = np.where(solid)
     x0, x1, y0, y1 = xs.min(), xs.max(), ys.min(), ys.max()
     crop = im.crop((x0, y0, x1 + 1, y1 + 1)).convert("RGBA")
