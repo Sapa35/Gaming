@@ -65,31 +65,73 @@ def stick_knob(size=72):
     return im
 
 
-def rune_ring(size=240):
-    """环形符文带：一圈小字 + 刻度，透明底，用于按键外圈装饰。"""
+TRIGRAMS = [
+    [1, 1, 1], [1, 1, 0], [1, 0, 1], [1, 0, 0],
+    [0, 1, 1], [0, 1, 0], [0, 0, 1], [0, 0, 0],
+]
+
+
+def _trigram_tile(bars, px, color, lw=2):
+    """画一个卦象（三爻）：实爻整条，断爻中间留口。"""
+    w = px
+    gap = max(2, int(w * 0.22))
+    im = Image.new("RGBA", (w, px), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    bar_h = max(2, int(px * 0.10))
+    step = px / 3.0
+    for i, b in enumerate(reversed(bars)):        # 初爻在下
+        y = int(step * i + step / 2 - bar_h / 2)
+        if b:
+            d.rectangle([0, y, w - 1, y + bar_h - 1], fill=color + (210,))
+        else:
+            d.rectangle([0, y, (w - gap) // 2, y + bar_h - 1], fill=color + (210,))
+            d.rectangle([(w + gap) // 2, y, w - 1, y + bar_h - 1], fill=color + (210,))
+    return im
+
+
+def bagua_ring(size=240, ornate=False):
+    """八卦阵环：八个卦象 + 刻度 + 八角框（ornate 为摇杆用的华丽版）。"""
     im = Image.new("RGBA", (size, size), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     c = size / 2
-    glyphs = "敕令斩邪退散镇罡煞"
-    font = ImageFont.truetype(BRUSH, int(size * 0.085))
-    n = len(glyphs)
-    r = size * 0.42
-    for i, ch in enumerate(glyphs):
-        a = -math.pi / 2 + i * 2 * math.pi / n
+    px = int(size * (0.13 if not ornate else 0.15))
+    r = size * (0.40 if not ornate else 0.40)
+    for i, bars in enumerate(TRIGRAMS):
+        a = -math.pi / 2 + i * math.pi / 4
         x = c + math.cos(a) * r
         y = c + math.sin(a) * r
-        tile = Image.new("RGBA", (int(size * 0.13), int(size * 0.13)), (0, 0, 0, 0))
-        td = ImageDraw.Draw(tile)
-        bb = font.getbbox(ch)
-        tx = (tile.width - (bb[2] - bb[0])) / 2 - bb[0]
-        ty = (tile.height - (bb[3] - bb[1])) / 2 - bb[1]
         col = CYAN if i % 2 == 0 else PINK
-        td.text((tx, ty), ch, font=font, fill=col + (150,))
+        tile = _trigram_tile(bars, px, col)
         tile = tile.rotate(-math.degrees(a) - 90, resample=Image.BICUBIC)
         im.alpha_composite(tile, (int(x - tile.width / 2), int(y - tile.height / 2)))
-    # 内外细环
-    for rr, wd, al in ((size * 0.47, 1, 70), (size * 0.36, 1, 45)):
-        d.ellipse([c - rr, c - rr, c + rr, c + rr], outline=(170, 235, 255, al), width=wd)
+
+    # 细环
+    rings = [(0.47, 80), (0.33, 55)] if not ornate else [(0.49, 110), (0.46, 60), (0.30, 70), (0.27, 40)]
+    for rr, al in rings:
+        d.ellipse([c - size * rr, c - size * rr, c + size * rr, c + size * rr],
+                  outline=(170, 235, 255, al), width=1)
+
+    if ornate:
+        # 八角阵框
+        oct_pts = []
+        for i in range(8):
+            a = -math.pi / 2 + i * math.pi / 4
+            oct_pts.append((c + math.cos(a) * size * 0.485, c + math.sin(a) * size * 0.485))
+        d.line(oct_pts + [oct_pts[0]], fill=GOLD + (90,), width=1)
+        # 十六刻度
+        for i in range(16):
+            a = i * math.pi / 8
+            r0, r1 = (0.40, 0.435) if i % 2 == 0 else (0.415, 0.435)
+            d.line([(c + math.cos(a) * size * r0, c + math.sin(a) * size * r0),
+                    (c + math.cos(a) * size * r1, c + math.sin(a) * size * r1)],
+                   fill=CYAN + (90,), width=1)
+        # 四方菱形点缀
+        for i in range(4):
+            a = -math.pi / 2 + i * math.pi / 2
+            x = c + math.cos(a) * size * 0.462
+            y = c + math.sin(a) * size * 0.462
+            k = size * 0.012
+            d.polygon([(x, y - k), (x + k, y), (x, y + k), (x - k, y)], fill=GOLD + (170,))
     return im
 
 
@@ -112,9 +154,11 @@ def main():
         im.save(os.path.join(OUT, f"ui_{k}.png"))
         print(f"ui_{k}.png", im.size)
 
-    runes = rune_ring(240)
-    runes.save(os.path.join(OUT, "ui_rune_ring.png"))
-    print("ui_rune_ring.png", runes.size)
+    ring_s = bagua_ring(240, ornate=False)
+    ring_s.save(os.path.join(OUT, "ui_bagua_ring.png"))
+    ring_o = bagua_ring(300, ornate=True)
+    ring_o.save(os.path.join(OUT, "ui_bagua_ornate.png"))
+    print("bagua rings", ring_s.size, ring_o.size)
 
     base = bagua_base(176)
     base.save(os.path.join(OUT, "ui_stick_base.png"))
@@ -128,7 +172,8 @@ def main():
         css.append(f"--lbl-{k}: url({data_uri(im)});")
     css.append(f"--stick-base: url({data_uri(base)});")
     css.append(f"--stick-knob: url({data_uri(knob)});")
-    css.append(f"--rune: url({data_uri(runes)});")
+    css.append(f"--ring-bagua: url({data_uri(ring_s)});")
+    css.append(f"--ring-ornate: url({data_uri(ring_o)});")
     with open(os.path.join(OUT, "ui_vars.css"), "w", encoding="utf-8") as f:
         f.write("\n".join(css))
     print("ui_vars.css written, bytes:", sum(len(c) for c in css))
