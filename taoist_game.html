@@ -597,15 +597,15 @@ function updateEnemies(dt) {
         if (e.cd <= 0 && dist < 320) { e.state = 'aim'; e.t = 0; }
       }
     } else if (e.type === 'drone') {
+      // 只上下浮动，不再因为玩家靠近而横向后退
       e.bob += dt * 2;
       e.y += ((player.y - 96 + Math.sin(e.bob) * 12) - e.y) * Math.min(1, dt * 2.6);
-      e.x += ((player.x - Math.sign(dx) * 120) - e.x) * Math.min(1, dt * 1.2);
+      e.vx = 0;
       if (e.cd <= 0) {
+        // 一次只发一发，直射玩家
         const a = Math.atan2((player.y - 24) - e.y, player.x - e.x);
-        for (const off of [-0.14, 0.14]) {
-          projectiles.push({ x: e.x, y: e.y + 6, vx: Math.cos(a + off) * 220,
-            vy: Math.sin(a + off) * 220, r: 3, life: 3, col: '#ff86c8', own: 'enemy' });
-        }
+        projectiles.push({ x: e.x, y: e.y + 6, vx: Math.cos(a) * 220,
+          vy: Math.sin(a) * 220, r: 3, life: 3, col: '#ff86c8', own: 'enemy' });
         e.cd = BOT.drone.cd; sfx('shoot');
       }
     }
