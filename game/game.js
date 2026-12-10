@@ -525,9 +525,9 @@ function moveBody(b, dt) {
 const enemies = [];
 const projectiles = [];
 const BOT = {
-  reaper: { spd: 128, w: 22, h: 54, range: 46, cd: 0.85 },
-  brute:  { spd: 88, w: 30, h: 58, range: 56, cd: 1.3 },
-  sniper: { spd: 76, w: 22, h: 54, cd: 1.5 },
+  reaper: { spd: 82, w: 22, h: 54, range: 46, cd: 0.85 },
+  brute:  { spd: 56, w: 30, h: 58, range: 56, cd: 1.3 },
+  sniper: { spd: 60, w: 22, h: 54, cd: 1.5 },
   drone:  { spd: 66, w: 22, h: 30, cd: 1.7 }
 };
 function spawnEnemy(type, x) {
