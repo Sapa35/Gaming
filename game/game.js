@@ -4,6 +4,9 @@
 'use strict';
 
 const W = 640, H = 360, GROUND = 300;
+const WORLD_W = 3840;                 // 关卡总宽（6 屏）
+let camX = 0;                         // 摄像机左边界
+const LEVEL_BG = ['bg_a', 'bg_b', 'bg_c'];   // 640 宽背景板，循环平铺
 const GRAV = 1500, MAXFALL = 700;
 
 const canvas = document.getElementById('game');
@@ -101,6 +104,8 @@ loadImg('tiles', 'assets/tiles/tileset_16.png');
 loadImg('bg', 'assets/bg_city.png');
 loadImg('fg', 'assets/fg_near.png');
 loadImg('talisman', 'assets/talisman.png');
+for (const k of ['bg_a', 'bg_b', 'bg_c']) loadImg(k, 'assets/sprites/' + k + '.png');
+for (const w of [96, 128, 160, 192]) loadImg('platform_' + w, 'assets/sprites/platform_' + w + '.png');
 
 const spr = k => IMG[k];
 
@@ -159,7 +164,16 @@ function sfx(kind) {
 }
 
 /* ------------------------------------------------------------------ world */
-const SOLIDS = [{ x: -60, y: GROUND, w: W + 120, h: H - GROUND }];
+const SOLIDS = [{ x: -60, y: GROUND, w: WORLD_W + 120, h: H - GROUND }];
+
+// 可站的屋顶/屋檐：y 为站立面，w 决定用哪张平台贴图
+const PLATFORMS = [
+  { x: 430, y: 252, w: 160 }, { x: 660, y: 210, w: 128 }, { x: 880, y: 252, w: 160 },
+  { x: 1120, y: 250, w: 192 }, { x: 1390, y: 206, w: 128 }, { x: 1580, y: 252, w: 160 },
+  { x: 1820, y: 246, w: 128 }, { x: 2020, y: 200, w: 160 }, { x: 2260, y: 252, w: 192 },
+  { x: 2520, y: 214, w: 128 }, { x: 2720, y: 250, w: 160 }, { x: 2960, y: 206, w: 192 },
+  { x: 3210, y: 248, w: 128 }, { x: 3400, y: 208, w: 160 },
+];
 function rectsOverlap(a, b) {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 }
@@ -406,6 +420,12 @@ function updatePlayer(dt) {
       if (e.dead || player.hitSet.has(e)) continue;
       if (rectsOverlap(hb, e.box())) { player.hitSet.add(e); hitEnemy(e, 1, player.facing); }
     }
+    if (boss.alive && !boss.dead && !player.hitSet.has(boss)) {
+      if (rectsOverlap(hb, { x: boss.x - boss.w / 2, y: boss.y - boss.h, w: boss.w, h: boss.h })) {
+        player.hitSet.add(boss);
+        hitBoss(player.facing);
+      }
+    }
     for (let i = projectiles.length - 1; i >= 0; i--) {
       const p = projectiles[i];
       if (p.own !== 'enemy') continue;
@@ -435,6 +455,7 @@ function updatePlayer(dt) {
 }
 
 function moveBody(b, dt) {
+  const prevBottom = b.y;
   b.x += b.vx * dt;
   let box = { x: b.x - b.w / 2, y: b.y - b.h, w: b.w, h: b.h };
   for (const s of SOLIDS) {
@@ -446,6 +467,17 @@ function moveBody(b, dt) {
   }
   b.y += b.vy * dt;
   b.onGround = false;
+  // 单向平台：只从上方落下时接住，按住↓可穿下
+  if (b.vy >= 0 && !b.dropThrough) {
+    for (const p of PLATFORMS) {
+      const halfW = b.w / 2;
+      if (b.x + halfW < p.x || b.x - halfW > p.x + p.w) continue;
+      if (prevBottom <= p.y + 1 && b.y >= p.y) {
+        b.y = p.y; b.vy = 0; b.onGround = true;
+        break;
+      }
+    }
+  }
   box = { x: b.x - b.w / 2, y: b.y - b.h, w: b.w, h: b.h };
   for (const s of SOLIDS) {
     if (rectsOverlap(box, s)) {
@@ -454,7 +486,7 @@ function moveBody(b, dt) {
       box = { x: b.x - b.w / 2, y: b.y - b.h, w: b.w, h: b.h };
     }
   }
-  b.x = Math.max(24, Math.min(W - 24, b.x));
+  b.x = Math.max(24, Math.min(WORLD_W - 24, b.x));
 }
 
 /* ------------------------------------------------------------------ enemies */
@@ -474,6 +506,26 @@ function spawnEnemy(type, x) {
     cd: 0.5 + Math.random() * 0.5, dead: false, deathT: 0, hitT: 0, bob: Math.random() * 6,
     box() { return { x: this.x - this.w / 2, y: this.y - this.h, w: this.w, h: this.h }; }
   });
+}
+
+function hitBoss(dir) {
+  if (boss.dead) return;
+  boss.hp -= 1;
+  boss.hitT = 0.16;
+  addShake(7); flash = Math.max(flash, 0.25); hitstop = Math.max(hitstop, 0.06);
+  puff(boss.x + dir * 10, boss.y - boss.h * 0.6, 14, '#ffd9a0', 220, 0.4);
+  ring(boss.x, boss.y - boss.h * 0.6, 4, 40, '#ffe0b0', 0.3, 2);
+  sfx('hit');
+  if (boss.hp <= 0) {
+    boss.dead = true; boss.deadT = 1.1; boss.alive = false;
+    addShake(14); flash = 1; hitstop = Math.max(hitstop, 0.2);
+    ring(boss.x, boss.y - 50, 20, 340, '#ffd0a0', 0.9, 5);
+    for (let i = 0; i < 4; i++) charm(boss.x + (Math.random() - 0.5) * 40, boss.y - 40 - i * 14, 3, 120, 160);
+    banishWord(boss.x, boss.y - 60);
+    gameState = 'win'; winT = 0;
+  } else if (boss.hp <= boss.maxHp * 0.5) {
+    boss.enraged = true;
+  }
 }
 
 function hitEnemy(e, dmg, dir) {
@@ -594,24 +646,89 @@ let waveIndex = -1, waveTimer = 0, gameState = 'title', winT = 0;
 function startGame() {
   enemies.length = 0; projectiles.length = 0; particles.length = 0; ghosts.length = 0;
   slashes.length = 0; rings.length = 0; charms.length = 0; words.length = 0; bagua.length = 0;
-  player.x = 120; player.y = GROUND; player.vx = player.vy = 0;
+  player.x = 96; player.y = GROUND; player.vx = player.vy = 0;
   player.hp = player.maxHp; player.dead = false; player.state = 'idle';
   player.iframes = 0.8; player.blink = false; player.attackT = 0;
   player.jumps = 2; player.squash = 1; player.lean = 0;
+  camX = 0;
+  boss.alive = false; boss.dead = false; boss.hp = boss.maxHp;
+  for (const sp of SPAWNS) sp.done = false;
   waveIndex = -1; waveTimer = 0.8; winT = 0; gameState = 'play';
   ts.active = false; ts.t = 0; ts.cd = 0;
   hitstop = 0; flash = 0;
 }
 
+function updateCamera(dt) {
+  const target = Math.max(0, Math.min(WORLD_W - W, player.x - W * 0.42));
+  camX += (target - camX) * Math.min(1, dt * 6.5);
+}
+
+const SPAWNS = [
+  { x: 620, list: [['reaper', 760]] },
+  { x: 900, list: [['reaper', 1040], ['drone', 980]] },
+  { x: 1250, list: [['sniper', 1420], ['reaper', 1360]] },
+  { x: 1600, list: [['brute', 1760], ['reaper', 1700]] },
+  { x: 1950, list: [['drone', 2080], ['sniper', 2140], ['reaper', 2060]] },
+  { x: 2300, list: [['brute', 2480], ['brute', 2540]] },
+  { x: 2650, list: [['sniper', 2800], ['drone', 2760], ['reaper', 2840]] },
+  { x: 2980, list: [['brute', 3120], ['reaper', 3080], ['sniper', 3180]] },
+  { x: 3300, list: [['drone', 3420], ['reaper', 3460]] },
+];
+
+const BOSS_X = 3620;
+const boss = { alive: false, dead: false, x: BOSS_X, y: GROUND, vx: 0, vy: 0,
+               w: 52, h: 96, hp: 26, maxHp: 26, facing: -1, t: 0, cd: 1.6,
+               state: 'idle', hitT: 0, deadT: 0, enraged: false, phase: 0 };
+
+function spawnBoss() {
+  boss.alive = true; boss.dead = false;
+  boss.x = BOSS_X; boss.y = GROUND; boss.hp = boss.maxHp;
+  boss.t = 0; boss.cd = 1.4; boss.state = 'idle'; boss.enraged = false; boss.phase = 0;
+  addShake(9); flash = 0.55;
+  ring(boss.x, boss.y - 50, 20, 300, '#ff5a6e', 0.7, 4);
+  sfx('banish');
+}
+
+function updateBoss(dt) {
+  if (!boss.alive || boss.dead || gameState !== 'play') return;
+  boss.t += dt; boss.cd = Math.max(0, boss.cd - dt);
+  boss.hitT = Math.max(0, boss.hitT - dt);
+  const dx = player.x - boss.x;
+  boss.facing = dx >= 0 ? 1 : -1;
+  const spd = boss.enraged ? 92 : 58;
+  if (Math.abs(dx) > 90) boss.x += Math.sign(dx) * spd * dt;
+  boss.x = Math.max(3380, Math.min(WORLD_W - 60, boss.x));
+
+  // 贴身伤害
+  if (!player.dead && player.iframes <= 0) {
+    const pb = { x: player.x - 11, y: player.y - 46, w: 22, h: 46 };
+    if (rectsOverlap(pb, { x: boss.x - boss.w / 2, y: boss.y - boss.h, w: boss.w, h: boss.h })) {
+      hurtPlayer(boss.x);
+    }
+  }
+
+  if (boss.cd <= 0) {
+    boss.cd = boss.enraged ? 1.05 : 1.7;
+    const n = boss.enraged ? 5 : 3;
+    for (let i = 0; i < n; i++) {
+      const a = Math.atan2((player.y - 30) - (boss.y - 56), player.x - boss.x) + (i - (n - 1) / 2) * 0.16;
+      projectiles.push({ x: boss.x + boss.facing * 18, y: boss.y - 58,
+        vx: Math.cos(a) * 200, vy: Math.sin(a) * 200, r: 4, hostile: true, life: 3.2 });
+    }
+    ring(boss.x, boss.y - 58, 6, 44, '#ff7a86', 0.3, 2);
+    sfx('shoot');
+  }
+}
+
 function updateWaves(dt) {
   if (gameState !== 'play' || player.dead) return;
-  if (waveIndex >= 0 && enemies.some(e => !e.dead)) return;
-  if (waveIndex >= WAVES.length - 1) { gameState = 'win'; winT = 0; sfx('win'); return; }
-  waveTimer -= dt;
-  if (waveTimer <= 0) {
-    waveIndex++;
-    for (const [t, x] of WAVES[waveIndex].list) spawnEnemy(t, x);
-    waveTimer = 1.0; addShake(2);
+  if (!boss.alive && !boss.dead && player.x > BOSS_X - 300) spawnBoss();
+  for (const sp of SPAWNS) {
+    if (!sp.done && player.x > sp.x - 40) {
+      sp.done = true;
+      for (const [t, x] of sp.list) spawnEnemy(t, x);
+      addShake(1.5);
+    }
   }
 }
 
@@ -671,6 +788,129 @@ function botFrame(e) {
   if (t === 'drone') return `enemy_${t}_idle_${Math.floor(e.t * 7) % 4}`;
   if (Math.abs(e.vx) > 6) return `enemy_${t}_walk_${Math.floor(e.t * 10) % 4}`;
   return `enemy_${t}_idle_${Math.floor(e.t * 6) % 4}`;
+}
+
+function drawLevelBg() {
+  const pick = i => LEVEL_BG[((i % LEVEL_BG.length) + LEVEL_BG.length) % LEVEL_BG.length];
+
+  // 远景建筑：0.55 视差，只画地面以上
+  const offFar = camX * 0.55;
+  const f0 = Math.floor(offFar / W) - 1;
+  for (let i = f0; i <= f0 + 3; i++) {
+    const px = Math.round(i * W - offFar);
+    const im = spr(pick(i));
+    if (!im || !im.complete) continue;
+    ctx.drawImage(im, 0, 0, W, GROUND, px, 0, W, GROUND);
+    drawSeamPillar(px);
+  }
+
+  // 近景街面：1:1 跟随世界，和主角脚下完全同步
+  const n0 = Math.floor(camX / W) - 1;
+  for (let i = n0; i <= n0 + 3; i++) {
+    const px = Math.round(i * W - camX);
+    const im = spr(pick(i));
+    if (!im || !im.complete) continue;
+    ctx.drawImage(im, 0, GROUND, W, H - GROUND, px, GROUND, W, H - GROUND);
+  }
+
+  // 灯光跟着远景移动
+  ctx.save();
+  const l0 = Math.floor(offFar / W) - 1;
+  for (let i = l0; i <= l0 + 3; i++) {
+    ctx.save();
+    ctx.translate(Math.round(i * W - offFar), 0);
+    drawLights();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function drawSeamPillar(px) {
+  // 背景板接缝处立一根电线杆 + 墙面，把拼接痕迹变成「场景分隔」
+  const x = px;
+  if (x < -40 || x > W + 40) return;
+  ctx.save();
+  const g = ctx.createLinearGradient(x - 26, 0, x + 26, 0);
+  g.addColorStop(0, 'rgba(6,5,12,0)');
+  g.addColorStop(0.5, 'rgba(6,5,12,0.92)');
+  g.addColorStop(1, 'rgba(6,5,12,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(x - 26, 0, 52, GROUND);
+  // 杆身
+  ctx.fillStyle = '#14121c';
+  ctx.fillRect(x - 3, 40, 6, GROUND - 40);
+  ctx.fillStyle = '#241f30';
+  ctx.fillRect(x - 2, 40, 2, GROUND - 40);
+  // 横担 + 线
+  ctx.strokeStyle = 'rgba(40,36,52,0.9)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(x - 12, 58); ctx.lineTo(x + 12, 58);
+  ctx.moveTo(x - 9, 70); ctx.lineTo(x + 9, 70); ctx.stroke();
+  // 青色小灯
+  ctx.fillStyle = 'rgba(64,222,238,0.75)';
+  ctx.fillRect(x - 1, 84, 2, 2);
+  ctx.restore();
+}
+
+function drawBoss() {
+  if (!boss.alive && !boss.dead) return;
+  const t = boss.t;
+  const bob = Math.sin(t * 2.2) * 1.4;
+  const x = boss.x, y = boss.y + bob;
+  const enraged = boss.enraged;
+
+  if (boss.dead) {
+    const k = Math.max(0, boss.deadT / 1.1);
+    ctx.save();
+    ctx.globalAlpha = k;
+    ctx.translate(x, y);
+    ctx.scale(1 + (1 - k) * 0.4, 1 + (1 - k) * 0.4);
+    drawSprite('enemy_brute_idle_0', 0, 0, false, true, 0, 1);
+    ctx.restore();
+    return;
+  }
+
+  // 影子 / 光环
+  ctx.save();
+  const g = ctx.createRadialGradient(x, y - 50, 6, x, y - 50, 74);
+  g.addColorStop(0, enraged ? 'rgba(255,70,110,0.30)' : 'rgba(180,60,90,0.22)');
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(x, y - 50, 74, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+
+  // 本体：放大版的精英机器人 + 头冠符文
+  ctx.save();
+  ctx.translate(x, y);
+  if (boss.facing < 0) ctx.scale(-1, 1);
+  const im = spr('enemy_brute_idle_0');
+  if (im && im.complete) {
+    const sc = 2;   // 整数倍缩放，保持像素锐利
+    ctx.save();
+    if (boss.hitT > 0) ctx.filter = 'brightness(2.4) saturate(0.5)';
+    ctx.drawImage(im, -im.width * sc / 2, -im.height * sc, im.width * sc, im.height * sc);
+    ctx.restore();
+  }
+  // 背上悬浮的符阵
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = 0.5 + 0.2 * Math.sin(t * 6);
+  ctx.strokeStyle = enraged ? '#ff8095' : '#ffd08a';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(0, -74, 15 + Math.sin(t * 3) * 2, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(0, -74, 9, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawPlatforms() {
+  for (const p of PLATFORMS) {
+    const im = spr('platform_' + p.w);
+    if (!im || !im.complete) continue;
+    // 贴图里站立面在 y=8
+    ctx.drawImage(im, Math.round(p.x), Math.round(p.y - 8));
+  }
 }
 
 function drawLights() {
@@ -988,6 +1228,26 @@ function drawPlayer() {
 }
 
 function drawHUD() {
+  if (boss.alive && !boss.dead) {
+    const w = 240, x = (W - w) / 2, y = 40;
+    ctx.save();
+    ctx.fillStyle = 'rgba(10,6,16,0.8)';
+    ctx.fillRect(x - 3, y - 3, w + 6, 16);
+    ctx.fillStyle = 'rgba(255,90,110,0.25)';
+    ctx.fillRect(x, y, w, 10);
+    const k = Math.max(0, boss.hp / boss.maxHp);
+    const grad = ctx.createLinearGradient(x, y, x + w, y);
+    grad.addColorStop(0, '#ff5a6e');
+    grad.addColorStop(1, boss.enraged ? '#ffd27a' : '#ff9aa6');
+    ctx.fillStyle = grad;
+    ctx.fillRect(x, y, w * k, 10);
+    ctx.fillStyle = '#f2eee6';
+    ctx.font = 'bold 9px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('关 底 · 镇 守 者', W / 2, y - 8);
+    ctx.textAlign = 'left';
+    ctx.restore();
+  }
   if (gameState === 'title') return;
   const hx = 12, hy = 12;
   ctx.fillStyle = player.hp > 0 ? '#ff4a6a' : '#3a3242';
@@ -1067,11 +1327,15 @@ function render(dt) {
   ctx.scale(z, z);
   ctx.translate(-W / 2 + sx, -H / 2 + sy);
 
-  const camX = (player.x - W / 2) * 0.10;
-  const drift = Math.sin(clock * 0.45) * 1.2;
-  const bg = spr('bg');
-  if (bg && bg.complete) ctx.drawImage(bg, -camX * 0.3 + drift, -Math.abs(camX) * 0.05 + Math.sin(clock * 0.31) * 0.8);
-  drawLights();
+  ctx.restore();      // 背景在屏幕空间做视差，不跟随世界位移
+  drawLevelBg();
+  ctx.save();
+  ctx.translate(W / 2, H / 2);
+  ctx.scale(z, z);
+  ctx.translate(-W / 2 + sx, -H / 2 + sy);
+  ctx.translate(-Math.round(camX), 0);
+  drawPlatforms();
+  drawBoss();
 
   const sorted = [...enemies].sort((a, b) => a.y - b.y);
   for (const e of sorted) {
@@ -1278,7 +1542,9 @@ function update(dt) {
   const worldDt = dt * (ts.active ? 0.22 : 1);
 
   updatePlayer(dt);
+  updateCamera(dt);
   updateEnemies(worldDt);
+  updateBoss(worldDt);
   updateProjectiles(worldDt);
   updateWaves(dt);
 

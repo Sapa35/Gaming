@@ -127,7 +127,7 @@ function check(name, ok, detail) {
   await ev("document.getElementById('restart').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}))");
   await ev('DBG.step(0.1)');
   const st = await ev('DBG.state()');
-  check('手机：点「重来」重开', st.hp === 1 && st.gameState === 'play' && st.x === 120);
+  check('手机：点「重来」重开', st.hp === 1 && st.gameState === 'play' && st.x === 96);
 
   check('全程无 JS 报错', (await ev('JSON.stringify(DBG.errors)')) === '[]');
   await shot('72_mobile');
