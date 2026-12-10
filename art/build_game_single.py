@@ -35,8 +35,10 @@ def collect():
     items["talisman"] = os.path.join(ASSETS, "talisman.png")
     for name in ("bg_a", "bg_b", "bg_c"):
         items[name] = os.path.join(ASSETS, "sprites", name + ".png")
-    for w in (96, 128, 160, 192):
-        items["platform_%d" % w] = os.path.join(ASSETS, "sprites", "platform_%d.png" % w)
+    for k in ("ac", "billboard", "awning", "tank"):
+        items["prop_" + k] = os.path.join(ASSETS, "sprites", "prop_" + k + ".png")
+    for k in ("rail", "debris"):
+        items["fg_" + k] = os.path.join(ASSETS, "sprites", "fg_" + k + ".png")
     return items
 
 

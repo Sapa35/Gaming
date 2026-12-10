@@ -117,6 +117,105 @@ def roof_platform(width, seed=7, tall=48):
     return im
 
 
+# ---------------------------------------------------------------- 中景可跳物件
+def prop_ac(w=52, h=40, seed=1):
+    """空调外机：可站立，顶面在 y=6。"""
+    rnd = random.Random(seed)
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    d.rectangle([0, 6, w - 1, h - 1], fill=(58, 62, 78, 255))
+    d.rectangle([0, 6, w - 1, 8], fill=(96, 104, 126, 255))
+    d.rectangle([1, 9, w - 2, h - 8], fill=(44, 48, 62, 255))
+    # 风扇格栅
+    cx, cy, r = w // 2, h // 2 + 2, min(w, h) // 2 - 6
+    for k in range(3):
+        d.ellipse([cx - r + k * 2, cy - r + k * 2, cx + r - k * 2, cy + r - k * 2],
+                  outline=(74, 80, 98, 220))
+    d.line([(cx - r, cy), (cx + r, cy)], fill=(86, 92, 112, 200))
+    d.line([(cx, cy - r), (cx, cy + r)], fill=(86, 92, 112, 200))
+    # 支架
+    d.rectangle([4, h - 6, w - 5, h - 2], fill=(28, 30, 40, 255))
+    d.rectangle([2, h - 3, w - 3, h - 1], fill=(18, 18, 26, 255))
+    return im
+
+
+def prop_billboard(w=104, h=62, seed=2):
+    """霓虹广告牌：可站立，顶面在 y=6。"""
+    rnd = random.Random(seed)
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    d.rectangle([0, 6, w - 1, h - 12], fill=(16, 13, 24, 255))
+    d.rectangle([2, 8, w - 3, h - 14], fill=(26, 18, 32, 255))
+    # 霓虹条
+    d.rectangle([2, 8, w - 3, 9], fill=CYAN + (220,))
+    d.rectangle([2, h - 16, w - 3, h - 15], fill=MAG + (200,))
+    for i in range(3):
+        y = 16 + i * 11
+        d.rectangle([8, y, w - 9, y + 5], fill=(40, 30, 52, 255))
+        d.rectangle([10, y + 1, 10 + rnd.randint(24, w - 26), y + 4],
+                    fill=(CYAN if i % 2 == 0 else MAG) + (150,))
+    # 立柱
+    d.rectangle([6, h - 13, 9, h - 1], fill=(30, 30, 42, 255))
+    d.rectangle([w - 10, h - 13, w - 7, h - 1], fill=(30, 30, 42, 255))
+    return im
+
+
+def prop_awning(w=88, h=30, seed=3):
+    """店铺雨棚：可站立，顶面在 y=4。"""
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    stripes = 8
+    for i in range(stripes):
+        x0 = i * w // stripes
+        x1 = (i + 1) * w // stripes
+        col = (150, 34, 42, 255) if i % 2 == 0 else (216, 206, 186, 255)
+        d.polygon([(x0, 4), (x1, 4), (x1 + 2, 14), (x0 + 2, 14)], fill=col)
+    d.rectangle([0, 4, w - 1, 5], fill=(120, 118, 130, 255))
+    d.rectangle([0, 14, w - 1, 17], fill=(60, 56, 66, 255))
+    # 支撑
+    for x in (6, w - 8):
+        d.line([(x, 17), (x + 3, h - 1)], fill=(40, 36, 46, 255), width=2)
+    return im
+
+
+def prop_tank(w=62, h=54, seed=4):
+    """屋顶水箱：可站立，顶面在 y=6。"""
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    d.rectangle([2, 6, w - 3, h - 12], fill=(70, 76, 92, 255))
+    d.rectangle([2, 6, w - 3, 8], fill=(104, 112, 132, 255))
+    d.rectangle([3, 9, w - 4, h - 13], fill=(56, 62, 76, 255))
+    for i in range(3):
+        y = 14 + i * 11
+        d.rectangle([4, y, w - 5, y + 2], fill=(78, 84, 102, 255))
+    # 底座
+    d.rectangle([6, h - 12, w - 7, h - 6], fill=(40, 40, 52, 255))
+    for x in (8, w // 2, w - 9):
+        d.rectangle([x - 1, h - 7, x + 1, h - 1], fill=(30, 30, 42, 255))
+    return im
+
+
+# ---------------------------------------------------------------- 前景装饰
+def fg_rail(w=128, h=26, seed=5):
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    d.rectangle([0, 4, w - 1, 6], fill=(24, 22, 32, 255))
+    d.rectangle([0, 12, w - 1, 14], fill=(20, 18, 28, 255))
+    for x in range(4, w - 4, 18):
+        d.rectangle([x, 0, x + 2, h - 1], fill=(26, 24, 34, 255))
+        d.rectangle([x, 0, x, h - 1], fill=(44, 42, 56, 255))
+    return im
+
+
+def fg_debris(w=46, h=30, seed=6):
+    rnd = random.Random(seed)
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    d.rectangle([2, h - 8, w - 3, h - 2], fill=(18, 16, 24, 255))
+    for i in range(5):
+        x = rnd.randint(3, w - 10); y = rnd.randint(h - 16, h - 6)
+        c = (58, 62, 78) if rnd.random() < 0.6 else (96, 40, 48)
+        d.rectangle([x, y, x + rnd.randint(3, 8), y + rnd.randint(2, 5)], fill=c + (255,))
+    # 断臂 / 线缆
+    d.line([(6, h - 14), (14, h - 20), (22, h - 12)], fill=(44, 48, 62, 255), width=2)
+    d.line([(w - 16, h - 10), (w - 6, h - 16)], fill=(70, 30, 40, 255), width=1)
+    return im
+
+
 def main():
     os.makedirs(OUT_BG, exist_ok=True)
     os.makedirs(OUT_SPR, exist_ok=True)
@@ -128,6 +227,12 @@ def main():
         p = roof_platform(w, seed=w + 3)
         p.save(os.path.join(OUT_SPR, "platform_%d.png" % w))
         print("platform_%d" % w, p.size)
+    props = {"prop_ac": prop_ac(52, 40), "prop_billboard": prop_billboard(104, 62),
+             "prop_awning": prop_awning(88, 30), "prop_tank": prop_tank(62, 54),
+             "fg_rail": fg_rail(128, 26), "fg_debris": fg_debris(46, 30)}
+    for nm, im in props.items():
+        im.save(os.path.join(OUT_SPR, nm + ".png"))
+        print(nm, im.size)
 
 
 if __name__ == "__main__":

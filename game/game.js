@@ -106,7 +106,8 @@ loadImg('bg', 'assets/bg_city.png');
 loadImg('fg', 'assets/fg_near.png');
 loadImg('talisman', 'assets/talisman.png');
 for (const k of ['bg_a', 'bg_b', 'bg_c']) loadImg(k, 'assets/sprites/' + k + '.png');
-for (const w of [96, 128, 160, 192]) loadImg('platform_' + w, 'assets/sprites/platform_' + w + '.png');
+for (const k of ['ac', 'billboard', 'awning', 'tank']) loadImg('prop_' + k, 'assets/sprites/prop_' + k + '.png');
+for (const k of ['rail', 'debris']) loadImg('fg_' + k, 'assets/sprites/fg_' + k + '.png');
 
 const spr = k => IMG[k];
 
@@ -169,11 +170,30 @@ const SOLIDS = [{ x: -60, y: GROUND, w: WORLD_W + 120, h: H - GROUND }];
 
 // 可站的屋顶/屋檐：y 为站立面，w 决定用哪张平台贴图
 const PLATFORMS = [
-  { x: 430, y: 252, w: 160 }, { x: 660, y: 210, w: 128 }, { x: 880, y: 252, w: 160 },
-  { x: 1120, y: 250, w: 192 }, { x: 1390, y: 206, w: 128 }, { x: 1580, y: 252, w: 160 },
-  { x: 1820, y: 246, w: 128 }, { x: 2020, y: 200, w: 160 }, { x: 2260, y: 252, w: 192 },
-  { x: 2520, y: 214, w: 128 }, { x: 2720, y: 250, w: 160 }, { x: 2960, y: 206, w: 192 },
-  { x: 3210, y: 248, w: 128 }, { x: 3400, y: 208, w: 160 },
+  { x: 420, y: 250, w: 88, kind: 'awning' },
+  { x: 640, y: 208, w: 52, kind: 'ac' },
+  { x: 760, y: 250, w: 104, kind: 'billboard' },
+  { x: 980, y: 246, w: 62, kind: 'tank' },
+  { x: 1140, y: 204, w: 88, kind: 'awning' },
+  { x: 1320, y: 250, w: 52, kind: 'ac' },
+  { x: 1460, y: 210, w: 104, kind: 'billboard' },
+  { x: 1680, y: 246, w: 62, kind: 'tank' },
+  { x: 1840, y: 252, w: 88, kind: 'awning' },
+  { x: 2020, y: 202, w: 104, kind: 'billboard' },
+  { x: 2200, y: 250, w: 52, kind: 'ac' },
+  { x: 2380, y: 244, w: 62, kind: 'tank' },
+  { x: 2540, y: 208, w: 88, kind: 'awning' },
+  { x: 2760, y: 250, w: 104, kind: 'billboard' },
+  { x: 2980, y: 246, w: 52, kind: 'ac' },
+  { x: 3160, y: 206, w: 88, kind: 'awning' },
+  { x: 3400, y: 250, w: 62, kind: 'tank' },
+];
+
+// 前景装饰：只在画面底部一带出现，绝不遮挡角色
+const FOREGROUND = [
+  { x: 300, kind: 'rail' }, { x: 900, kind: 'debris' }, { x: 1300, kind: 'rail' },
+  { x: 1750, kind: 'debris' }, { x: 2150, kind: 'rail' }, { x: 2600, kind: 'debris' },
+  { x: 3050, kind: 'rail' }, { x: 3450, kind: 'debris' },
 ];
 function rectsOverlap(a, b) {
   return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
@@ -968,10 +988,23 @@ function drawBoss() {
 
 function drawPlatforms() {
   for (const p of PLATFORMS) {
-    const im = spr('platform_' + p.w);
+    const im = spr('prop_' + p.kind);
     if (!im || !im.complete) continue;
-    // 贴图里站立面在 y=8
-    ctx.drawImage(im, Math.round(p.x), Math.round(p.y - 8));
+    const top = p.kind === 'awning' ? 4 : 6;
+    ctx.drawImage(im, Math.round(p.x), Math.round(p.y - top));
+  }
+}
+
+function drawForeground() {
+  // 只画在站立面以下（y >= GROUND + 4），不会挡住任何角色
+  const y0 = GROUND + 4;
+  for (const f of FOREGROUND) {
+    if (f.x > camX + W + 40 || f.x + 140 < camX - 40) continue;
+    const im = spr('fg_' + f.kind);
+    if (!im || !im.complete) continue;
+    ctx.globalAlpha = 0.92;
+    ctx.drawImage(im, Math.round(f.x), y0);
+    ctx.globalAlpha = 1;
   }
 }
 
@@ -1579,6 +1612,11 @@ function render(dt) {
     ctx.globalAlpha = flash * 0.5; ctx.fillStyle = '#ffd9e0';
     ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
   }
+  ctx.save();
+  ctx.translate(-Math.round(camX), 0);
+  drawForeground();
+  ctx.restore();
+
   ctx.save();
   ctx.translate(-Math.round(camX), 0);   // 符咒用世界坐标
   drawWords();                            // 画在闪白之上，出现即可见
