@@ -6,11 +6,13 @@ go into the head: horns, gold filigree, fanged mouth, layered beard, hat wing.
 import math
 import os
 
-from PIL import ImageFilter
+from PIL import Image, ImageFilter
 
 from pix import add_outline, add_rim, disc, limb, line, new, poly, px, rect
 
 CW = CH = 128
+HEAD_W = 46        # 参考头缩放后的宽度
+HEAD_DY = 16       # 下巴相对头关节的偏移
 U = 2
 
 ROBE = (238, 232, 220)
@@ -74,79 +76,36 @@ def sleeve(img, sh, el, hand, back=False):
 
 
 # ---------------------------------------------------------------- head (the point)
-def head(img, hx, hy):
-    """Front-facing head, per reference:
-       black hat + red band + long thin wings, dark-red mask, big yellow eyes,
-       angry brows, two fangs, black beard."""
-    # ---------- thin wings (展脚) at red-band level
-    rect(img, hx - 22, hy - 11, hx - 11, hy - 9, (22, 18, 28))
-    rect(img, hx + 11, hy - 11, hx + 22, hy - 9, (22, 18, 28))
-    px(img, hx - 22, hy - 11, (52, 44, 66))
-    px(img, hx + 21, hy - 11, (52, 44, 66))
+_REF_CACHE = {}
 
-    # ---------- hat: flat-top trapezoid + red band
-    poly(img, [(hx - 9, hy - 19), (hx + 9, hy - 19), (hx + 10, hy - 12),
-               (hx - 10, hy - 12)], (40, 34, 52))
-    poly(img, [(hx - 9, hy - 19), (hx + 9, hy - 19), (hx + 9, hy - 17),
-               (hx - 9, hy - 17)], (66, 58, 82))
-    rect(img, hx - 10, hy - 13, hx + 10, hy - 11, RED)
-    rect(img, hx - 10, hy - 12, hx + 10, hy - 12, RED_L)
 
-    # ---------- side horns (small, pointed, red)
-    poly(img, [(hx - 10, hy - 10), (hx - 15, hy - 14), (hx - 9, hy - 8)], MASK_D)
-    poly(img, [(hx - 10, hy - 10), (hx - 14, hy - 13), (hx - 10, hy - 9)], (186, 62, 58))
-    poly(img, [(hx + 10, hy - 10), (hx + 15, hy - 14), (hx + 9, hy - 8)], MASK_D)
-    poly(img, [(hx + 10, hy - 10), (hx + 14, hy - 13), (hx + 10, hy - 9)], (160, 48, 48))
+def _ref_head(width):
+    """Load the head cropped from the user's reference sprite, scaled to `width`."""
+    key = int(width)
+    if key in _REF_CACHE:
+        return _REF_CACHE[key]
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "in", "ref_head_core.png")
+    im = Image.open(path).convert("RGBA")
+    h = max(1, round(im.height * width / im.width))
+    im = im.resize((int(width), h), Image.NEAREST)
+    # 去掉参考图边缘与棋盘格混色残留的青边
+    px_ = im.load()
+    for yy in range(im.height):
+        for xx in range(im.width):
+            r, g, b, a = px_[xx, yy]
+            if a > 0 and g > r + 18 and b > r + 14 and r < 120:
+                px_[xx, yy] = (18, 16, 24, a)
+    _REF_CACHE[key] = im
+    return im
 
-    # ---------- mask: rounded top, tapered chin
-    mask_pts = [
-        (hx - 8, hy - 11), (hx + 8, hy - 11), (hx + 10, hy - 8),
-        (hx + 10, hy + 1), (hx + 6, hy + 7), (hx + 2, hy + 10),
-        (hx - 2, hy + 10), (hx - 6, hy + 7), (hx - 10, hy + 1),
-        (hx - 10, hy - 8),
-    ]
-    poly(img, mask_pts, MASK)
 
-    # planes: dark temples/jaw, warm centre
-    rect(img, hx - 11, hy - 6, hx - 9, hy + 5, MASK_D)
-    rect(img, hx + 9, hy - 6, hx + 11, hy + 5, MASK_D)
-    rect(img, hx - 6, hy - 10, hx + 6, hy - 8, MASK_L)
-    # cheek shading
-    rect(img, hx - 8, hy + 3, hx - 6, hy + 6, MASK_D)
-    rect(img, hx + 6, hy + 3, hx + 8, hy + 6, MASK_D)
-
-    # ---------- brows: thick, angled down toward the nose
-    poly(img, [(hx - 10, hy - 8), (hx - 1, hy - 6), (hx - 1, hy - 4),
-               (hx - 10, hy - 6)], INK)
-    poly(img, [(hx + 10, hy - 8), (hx + 1, hy - 6), (hx + 1, hy - 4),
-               (hx + 10, hy - 6)], INK)
-
-    # ---------- eyes: big, yellow, black pupil, white glint
-    for sx in (-1, 1):
-        ex = hx + sx * 5
-        rect(img, ex - 3, hy - 4, ex + 3, hy + 1, INK)
-        rect(img, ex - 3, hy - 3, ex + 3, hy, EYE)
-        px(img, ex + sx * 2, hy - 2, INK)
-        px(img, ex + sx * 2, hy - 1, INK)
-        px(img, ex - sx, hy - 3, (255, 250, 220))
-
-    # ---------- nose (small dark triangle)
-    poly(img, [(hx - 1, hy + 1), (hx + 2, hy + 1), (hx, hy + 3)], MASK_D)
-
-    # ---------- mouth: dark slit + two fangs
-    rect(img, hx - 4, hy + 4, hx + 4, hy + 6, (20, 12, 18))
-    poly(img, [(hx - 4, hy + 4), (hx - 2, hy + 4), (hx - 3, hy + 7)], (246, 242, 232))
-    poly(img, [(hx + 2, hy + 4), (hx + 4, hy + 4), (hx + 3, hy + 7)], (246, 242, 232))
-
-    # ---------- beard: wedge around the jaw and under the chin
-    poly(img, [(hx - 10, hy + 1), (hx - 7, hy + 8), (hx - 3, hy + 13),
-               (hx, hy + 16), (hx + 3, hy + 13), (hx + 7, hy + 8),
-               (hx + 10, hy + 1), (hx + 8, hy + 6), (hx + 4, hy + 9),
-               (hx, hy + 10), (hx - 4, hy + 9), (hx - 8, hy + 6)], INK)
-    # strand highlights
-    for dx in (-6, -3, 0, 3, 6):
-        px(img, hx + dx, hy + 9, (40, 32, 44))
-        px(img, hx + dx, hy + 12, (40, 32, 44))
+def head(img, hx, hy, width=None):
+    """Paste the reference head; anchor its chin near the neck joint."""
+    w = width or HEAD_W
+    hd = _ref_head(w)
+    x = hx - hd.width // 2
+    y = int(hy + HEAD_DY) - hd.height
+    img.alpha_composite(hd, (x, y))
 
 
 # ---------------------------------------------------------------- assemble
