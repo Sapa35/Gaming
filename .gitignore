@@ -1,0 +1,42 @@
+# ---- 密钥 / 隐私（绝对不能提交）----
+tools/cookies.txt
+tools/netlify_token.txt
+.chrome-login/
+*.pem
+*.key
+
+# ---- 体积过大的第三方运行时 / 素材 ----
+tools/pylib/
+tools/pylib3/
+tools/git/
+tools/git-portable.exe
+tools/bin/
+tools/fonts/
+tools/vid/
+tools/tmp/
+tools/acl-recovery/
+
+# ---- 历史版本产物（保留源码 + 当前构建即可）----
+taoist_game_v*.zip
+deploy_payload.zip
+taoist_pixel_pack_v*.zip
+cyber_taoist_pixel_pack_v*.zip
+katana_style_pixel_pack_v*.zip
+cyber_taoist_pixel_pack/
+katana_style_pixel_pack/
+taoist_pixel_pack_v03/
+
+# ---- 构建产物（可由脚本重新生成）----
+art/out/
+game/shots/
+game/shots_single/
+tools/__pycache__/
+__pycache__/
+*.pyc
+
+# ---- 系统 / 编辑器 ----
+node_modules/
+Thumbs.db
+Desktop.ini
+.DS_Store
+*.log

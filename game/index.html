@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#07050c">
+<title>赛博道士 · 清场</title>
+<style>
+  html, body {
+    margin: 0; height: 100%; background: #07050c; overflow: hidden;
+    display: grid; place-items: center; font-family: monospace;
+    touch-action: none; -webkit-user-select: none; user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  canvas:focus { outline: none; }
+  canvas {
+    image-rendering: pixelated; image-rendering: crisp-edges;
+    display: block; touch-action: none;
+    box-shadow: 0 0 90px rgba(0, 0, 0, .95) inset;
+  }
+  #broken {
+    position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    color: #ff8ea0; background: #1a0d14; border: 1px solid #ff5a6e;
+    padding: 14px 18px; font-size: 13px; max-width: 70vw; text-align: center; z-index: 9;
+  }
+
+  /* ---------------- touch controls ---------------- */
+  #touch { display: none; }
+  body.touch #touch {
+    display: block; position: fixed; inset: 0; pointer-events: none; z-index: 5;
+  }
+  body.touch .pad {
+    position: absolute; bottom: max(14px, env(safe-area-inset-bottom));
+    display: flex; gap: 10px; align-items: flex-end; pointer-events: auto;
+  }
+  body.touch .pad.left { left: max(14px, env(safe-area-inset-left)); }
+  body.touch .pad.right { right: max(14px, env(safe-area-inset-right)); }
+  body.touch button {
+    -webkit-appearance: none; appearance: none; border: 0; margin: 0;
+    width: 62px; height: 62px; border-radius: 50%;
+    background: rgba(28, 24, 40, .52);
+    border: 1.5px solid rgba(140, 230, 250, .45);
+    color: #cfeffb; font-size: 18px; font-family: inherit;
+    display: grid; place-items: center; padding: 0;
+    backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);
+    box-shadow: 0 0 12px rgba(80, 200, 230, .18);
+    touch-action: none; user-select: none;
+  }
+  body.touch button.small { width: 50px; height: 50px; font-size: 14px;
+    border-color: rgba(255, 120, 170, .45); color: #ffd0e2; }
+  body.touch button.big { width: 74px; height: 74px; font-size: 22px;
+    border-color: rgba(255, 190, 120, .55); color: #ffe2b8; }
+  body.touch button.on {
+    background: rgba(90, 220, 250, .38);
+    border-color: rgba(190, 250, 255, .95);
+    transform: scale(.94);
+  }
+  body.touch .col { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+
+  /* portrait hint */
+  #rotate { display: none; }
+  @media (orientation: portrait) and (pointer: coarse) {
+    #rotate {
+      display: grid; place-items: center; position: fixed; inset: 0;
+      background: #07050c; color: #8fe9ff; font-size: 15px; z-index: 20;
+      text-align: center; line-height: 1.8;
+    }
+  }
+</style>
+</head>
+<body>
+<canvas id="game" width="640" height="360"></canvas>
+
+<div id="touch">
+  <div class="pad left">
+    <button data-k="left" aria-label="左">◀</button>
+    <button data-k="right" aria-label="右">▶</button>
+  </div>
+  <div class="pad right">
+    <div class="col">
+      <button data-k="stop" class="small" aria-label="时停">停</button>
+      <button data-k="block" class="small" aria-label="格挡">挡</button>
+    </div>
+    <div class="col">
+      <button data-k="jump" aria-label="跳跃">跳</button>
+      <button data-k="attack" class="big" aria-label="挥剑">斩</button>
+    </div>
+  </div>
+</div>
+
+<div id="rotate">请把手机横过来<br><small>横屏才能正常游玩</small></div>
+
+<script src="game.js"></script>
+</body>
+</html>
