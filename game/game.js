@@ -112,6 +112,8 @@ loadImg('talisman', 'assets/talisman.png');
 for (const k of ['bg_a', 'bg_b', 'bg_c']) loadImg(k, 'assets/sprites/' + k + '.png');
 for (const k of ['ac', 'billboard', 'awning', 'tank']) loadImg('prop_' + k, 'assets/sprites/prop_' + k + '.png');
 loadImg('fx_sky', 'assets/sprites/fx_sky.png');
+loadImg('ult_avatar', 'assets/sprites/ult_avatar.png');
+loadImg('ult_sword', 'assets/sprites/ult_sword.png');
 for (const k of ['rail', 'debris']) loadImg('fg_' + k, 'assets/sprites/fg_' + k + '.png');
 for (const k of ['mid_b1','mid_b2','mid_b3','mid_b4','mid_b5','mid_b6']) loadImg(k, 'assets/sprites/' + k + '.png');
 
@@ -1006,77 +1008,42 @@ function drawGate() {
 }
 
 function drawUlt() {
-  // 法天象地：金色半透明钟馗巨像笼罩主角，尺寸接近 Boss（2 倍主角高）
   const t = ult.t;
-  const x = player.x, y = player.y;
-  const H2 = 96;                       // 巨像高度（与 boss 同量级）
-  const pulse = 0.9 + 0.1 * Math.sin(t * 4);
+  const im = spr('ult_avatar');
+  if (!im || !im.complete) return;
+  const pulse = 0.86 + 0.14 * Math.sin(t * 4);
+  const sc = 0.78;                       // 高度约 117px，与 Boss 同量级
+  const w = im.width * sc, h = im.height * sc;
+  const x = player.x, y = player.y + 4;
+
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-
-  // 外层光晕
-  const g = ctx.createRadialGradient(x, y - H2 * 0.55, 8, x, y - H2 * 0.55, H2 * 0.95);
-  g.addColorStop(0, `rgba(255,210,120,${0.20 * pulse})`);
+  // 光晕
+  const g = ctx.createRadialGradient(x, y - h * 0.55, 8, x, y - h * 0.55, h * 0.85);
+  g.addColorStop(0, `rgba(255,206,110,${0.22 * pulse})`);
   g.addColorStop(1, 'rgba(255,170,60,0)');
   ctx.fillStyle = g;
-  ctx.beginPath(); ctx.arc(x, y - H2 * 0.55, H2 * 0.95, 0, Math.PI * 2); ctx.fill();
-
-  // 巨像身体（半透明金）
-  ctx.fillStyle = 'rgba(255,198,96,0.26)';
-  ctx.beginPath();
-  ctx.moveTo(x - 26, y);
-  ctx.lineTo(x - 20, y - H2 * 0.62);
-  ctx.lineTo(x - 13, y - H2 * 0.78);
-  ctx.lineTo(x + 13, y - H2 * 0.78);
-  ctx.lineTo(x + 20, y - H2 * 0.62);
-  ctx.lineTo(x + 26, y);
-  ctx.closePath(); ctx.fill();
-
-  // 头 + 冠冕
-  ctx.beginPath(); ctx.arc(x, y - H2 * 0.86, 12, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = 'rgba(255,224,150,0.55)';
-  ctx.fillRect(x - 14, y - H2 * 0.86 - 14, 28, 4);
-  ctx.fillRect(x - 9, y - H2 * 0.86 - 20, 18, 6);
-
-  // 双目
-  ctx.fillStyle = 'rgba(255,120,80,0.85)';
-  ctx.fillRect(x - 7, y - H2 * 0.87, 3, 2);
-  ctx.fillRect(x + 4, y - H2 * 0.87, 3, 2);
-
-  // 轮廓光
-  ctx.strokeStyle = `rgba(255,220,140,${0.55 * pulse})`;
-  ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  ctx.moveTo(x - 26, y); ctx.lineTo(x - 20, y - H2 * 0.62);
-  ctx.lineTo(x - 13, y - H2 * 0.78);
-  ctx.stroke();
+  ctx.beginPath(); ctx.arc(x, y - h * 0.55, h * 0.85, 0, Math.PI * 2); ctx.fill();
+  // 巨像本体（沿玩家朝向镜像）
+  ctx.globalAlpha = 0.82 * pulse;
+  ctx.translate(x, y);
+  if (player.facing < 0) ctx.scale(-1, 1);
+  ctx.drawImage(im, -w / 2, -h, w, h);
   ctx.restore();
 }
 
 function drawUltSword() {
-  // 斩妖剑：长度约为主角身高 2 倍
+  const im = spr('ult_sword');
+  if (!im || !im.complete) return;
   const sw = ult.swordT > 0 ? ult.swordT / 0.3 : 0;
-  const ang = -0.5 + (1 - sw) * 1.5;          // 挥砍弧线
-  const len = 116;
-  const x = player.x + player.facing * 8;
-  const y = player.y - 30;
+  const ang = -0.75 + (1 - sw) * 1.7;      // 挥砍弧线
   ctx.save();
-  ctx.translate(x, y);
+  ctx.translate(player.x + player.facing * 10, player.y - 46);
   ctx.scale(player.facing, 1);
   ctx.rotate(ang);
   ctx.globalCompositeOperation = 'lighter';
-  // 剑身
-  const g = ctx.createLinearGradient(0, 0, len, 0);
-  g.addColorStop(0, 'rgba(255,236,180,0.85)');
-  g.addColorStop(1, 'rgba(255,190,90,0.15)');
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.moveTo(0, -3); ctx.lineTo(len - 16, -2); ctx.lineTo(len, 0);
-  ctx.lineTo(len - 16, 2); ctx.lineTo(0, 3);
-  ctx.closePath(); ctx.fill();
-  // 护手
-  ctx.fillStyle = 'rgba(255,214,130,0.9)';
-  ctx.fillRect(-2, -7, 5, 14);
+  ctx.globalAlpha = 0.92;
+  ctx.drawImage(im, -10, -im.height / 2);
   ctx.restore();
 }
 
@@ -1464,25 +1431,23 @@ function drawPlayer() {
 }
 
 function drawHUD() {
-  // 大招：金色巨像血条（与 Boss 血条同款）
+  // 大招：金色巨像血条（左上角，小尺寸）
   if (ult.active) {
-    const w = 240, x = (W - w) / 2, y = 30;
+    const w = 150, hh = 7, x = 16, y = 52;
     ctx.save();
-    ctx.fillStyle = 'rgba(10,6,16,0.8)';
-    ctx.fillRect(x - 3, y - 3, w + 6, 16);
-    ctx.fillStyle = 'rgba(255,200,110,0.22)';
-    ctx.fillRect(x, y, w, 10);
+    ctx.fillStyle = 'rgba(10,6,16,0.72)';
+    ctx.fillRect(x - 2, y - 2, w + 4, hh + 4);
+    ctx.fillStyle = 'rgba(255,200,110,0.20)';
+    ctx.fillRect(x, y, w, hh);
     const k = Math.max(0, ult.hp / ult.maxHp);
     const grad = ctx.createLinearGradient(x, y, x + w, y);
     grad.addColorStop(0, '#ffd27a');
     grad.addColorStop(1, '#fff2c8');
     ctx.fillStyle = grad;
-    ctx.fillRect(x, y, w * k, 10);
+    ctx.fillRect(x, y, w * k, hh);
     ctx.fillStyle = '#ffe9b8';
-    ctx.font = 'bold 9px monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText('法 天 象 地 · 钟 馗 真 身', W / 2, y - 8);
-    ctx.textAlign = 'left';
+    ctx.font = 'bold 7px monospace';
+    ctx.fillText('法天象地', x, y - 5);
     ctx.restore();
   } else if (ultReady) {
     ctx.save();
