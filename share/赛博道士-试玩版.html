@@ -939,30 +939,37 @@ function updateWaves(dt) {
   if (gameState !== 'play' || player.dead) return;
   if (!boss.alive && !boss.dead && player.x > BOSS_X - 300) spawnBoss();
 
-  for (const sp of SPAWNS) {
-    if (gateX > 0) break;                      // 一次只打一场
-    if (sp.done || player.x < sp.x - 260) continue;
-    sp.done = true;
-    // 刷在玩家前方（屏幕外一点点），保证一定迎面遇上
-    let i = 0;
-    for (const [t] of sp.list) {
-      const sx = Math.min(WORLD_W - 80, player.x + 220 + i * 64);
-      spawnEnemy(t, sx);
-      i++;
+  if (gateX === 0) {
+    for (const sp of SPAWNS) {
+      if (sp.done || player.x < sp.x - 260) continue;
+      sp.done = true;
+      gateX = Math.min(WORLD_W - 40, player.x + 360);
+      // 全部刷在封锁线以内，保证打得到
+      let i = 0;
+      for (const [t] of sp.list) {
+        const sx = Math.min(gateX - 40, player.x + 180 + i * 62);
+        spawnEnemy(t, sx);
+        ring(sx, GROUND - 30, 6, 46, '#ff8aa0', 0.35, 2);
+        puff(sx, GROUND - 20, 8, '#ffb0c0', 90, 0.4);
+        i++;
+      }
+      addShake(1.5);
+      sfx('banish');
+      break;
     }
-    gateX = Math.min(WORLD_W - 40, player.x + 360);
-    addShake(1.5);
-    sfx('banish');
   }
 
-  // 清场即解除封锁
+  // 清场即解除封锁（没有活着的敌人）
   if (gateX > 0 && !enemies.some(e => !e.dead)) gateX = 0;
 
-  // 掉队的敌人：距离玩家太远就拉回前方，避免一路无人
-  for (const e of enemies) {
-    if (e.dead) continue;
-    if (e.x < player.x - 620) e.x = Math.min(WORLD_W - 90, player.x + 300 + Math.random() * 120);
-    else if (e.x > player.x + 900) e.x = player.x + 420;
+  // 战斗中：把所有敌人夹在封锁线以内，防止狙击手站在墙外
+  if (gateX > 0) {
+    const lo = player.x - 300, hi = gateX - 30;
+    for (const e of enemies) {
+      if (e.dead) continue;
+      if (e.x > hi) e.x = hi;
+      else if (e.x < lo) e.x = lo + 20;
+    }
   }
 }
 
