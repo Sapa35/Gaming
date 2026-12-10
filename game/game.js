@@ -12,13 +12,33 @@ ctx.imageSmoothingEnabled = false;
 canvas.width = W; canvas.height = H;
 
 const stage = document.getElementById('stage');
+const rot = document.getElementById('rot');
 const rotatedMQ = window.matchMedia('(orientation: portrait) and (pointer: coarse)');
+function layoutStage() {
+  if (!rotatedMQ.matches) {
+    rot.classList.remove('rot');
+    rot.style.width = rot.style.height = rot.style.transform = '';
+    return;
+  }
+  // 竖屏旋转模式：不用 dvh/dvw（iOS 上会报偏差值），直接量视口矩形定尺寸
+  const sr = stage.getBoundingClientRect();
+  rot.classList.add('rot');
+  rot.style.width = sr.height + 'px';
+  rot.style.height = sr.width + 'px';
+  rot.style.transform = 'rotate(90deg) translateY(-100%)';
+  // 反馈校正：旋转后实测绘制矩形，与视口矩形有偏差就平移补正（兜底 iOS 视口怪癖）
+  const rr = rot.getBoundingClientRect();
+  const dx = Math.round((sr.left - rr.left) * 10) / 10;
+  const dy = Math.round((sr.top - rr.top) * 10) / 10;
+  if (Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) {
+    rot.style.transform = `translate(${dx}px, ${dy}px) rotate(90deg) translateY(-100%)`;
+  }
+}
 function fitCanvas() {
   let vw, vh;
   if (rotatedMQ.matches) {
-    // 竖屏旋转模式：stage 局部尺寸 = 竖屏高 × 竖屏宽
-    vw = stage.clientWidth || window.innerHeight;
-    vh = stage.clientHeight || window.innerWidth;
+    vw = rot.clientWidth || stage.clientHeight || window.innerHeight;
+    vh = rot.clientHeight || stage.clientWidth || window.innerWidth;
   } else {
     // iOS PWA 旋转后内外尺寸可能滞后（报旧值），取 stage 与文档的较小值防止画布被撑大裁切
     vw = Math.min(stage.clientWidth || 1e9, document.documentElement.clientWidth || 1e9) || window.innerWidth;
@@ -30,13 +50,13 @@ function fitCanvas() {
   canvas.style.height = (H * s) + 'px';
 }
 function refitSoon() {
-  fitCanvas();
+  layoutStage(); fitCanvas();
   // iOS PWA 旋转后布局要几百毫秒才稳定，延迟补算几次把错尺寸纠正回来
-  for (const ms of [150, 400, 900, 1600]) setTimeout(fitCanvas, ms);
+  for (const ms of [150, 400, 900, 1600]) setTimeout(() => { layoutStage(); fitCanvas(); }, ms);
 }
 window.addEventListener('resize', refitSoon);
 window.addEventListener('orientationchange', refitSoon);
-window.addEventListener('pointerdown', fitCanvas, { passive: true });
+window.addEventListener('pointerdown', () => { layoutStage(); fitCanvas(); }, { passive: true });
 if (window.visualViewport) window.visualViewport.addEventListener('resize', refitSoon);
 
 /* ------------------------------------------------------------------ assets */
@@ -1202,6 +1222,7 @@ function initTouch() {
   }
 }
 
+layoutStage();
 fitCanvas();
 initTouch();
 canvas.setAttribute('tabindex', '0');
@@ -1209,5 +1230,5 @@ canvas.addEventListener('click', () => {
   canvas.focus(); audioInit();
   if (gameState === 'title' || player.dead || gameState === 'win') startGame();
 });
-window.addEventListener('load', () => { fitCanvas(); canvas.focus(); });
+window.addEventListener('load', () => { layoutStage(); fitCanvas(); canvas.focus(); });
 requestAnimationFrame(frame);

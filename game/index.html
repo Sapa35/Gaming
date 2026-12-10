@@ -56,7 +56,10 @@
   }
 
   /* ---------------- stage ---------------- */
-  #stage { position: fixed; inset: 0; display: grid; place-items: center; }
+  #stage { position: fixed; inset: 0; }
+  #rot { position: absolute; inset: 0; display: grid; place-items: center; }
+  #rot.rot { transform-origin: 0 0; }
+  /* 竖屏时 #rot 由 JS 换成横置像素尺寸并旋转（transform-origin 0 0，不用 dvh/dvw） */
 
   /* ---------------- touch controls ---------------- */
   #touch { display: none; }
@@ -106,21 +109,11 @@
   }
   body.touch.can-restart #restart.on { transform: translateX(-50%) scale(.95); }
 
-  /* portrait phones: rotate the whole stage instead of showing a hint page.
-     rotate(90deg) => turn the phone to the LEFT (counter-clockwise) to play. */
-  @media (orientation: portrait) and (pointer: coarse) {
-    #stage {
-      right: auto; bottom: auto;
-      width: 100vh; height: 100vw;
-      width: 100dvh; height: 100dvw;
-      transform-origin: 0 0;
-      transform: rotate(90deg) translateY(-100%);
-    }
-  }
 </style>
 </head>
 <body>
 <div id="stage">
+<div id="rot">
 <canvas id="game" width="640" height="360"></canvas>
 
 <div id="touch">
@@ -139,6 +132,7 @@
       <button data-k="attack" class="big" aria-label="挥剑">斩</button>
     </div>
   </div>
+</div>
 </div>
 </div>
 
