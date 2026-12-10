@@ -33,7 +33,7 @@
 taoist_game.html      构建好的单文件游戏（发朋友 / 部署用）
 deploy/index.html     同上，Netlify 等静态托管用（根路径）
 game/                 游戏源码
-  index.html          页面骨架 + 触屏按钮
+  index.html          页面骨架 + 触屏按钮 + PWA meta
   game.js             全部游戏逻辑（约 1000 行）
   assets/             精灵、特效、场景、符咒贴图
   README.md           玩法与移植说明
@@ -46,6 +46,8 @@ art/                  美术资源生成脚本（Python）
   gen_tiles.py        16px tile 集
   gen_world.py        赛博神社街道场景
   build_game_single.py 把游戏打成单文件 HTML
+  gen_pwa.py         生成 PWA 图标与 22 张 iOS 启动图
+pwa/                  PWA 资源（图标源图、icons/、splash/、manifest）
 tools/                辅助工具
   vidframes.py        视频抽帧（yt-dlp + ffmpeg）
   test_touch.js       触屏自动化测试
@@ -59,7 +61,15 @@ share/                发给朋友的压缩包
 
 ## 版本变更记录
 
-### v0.14 — 正式图标（当前）
+### v0.15 — iPhone PWA（添加到主屏幕即 App）（当前）
+- 新增 PWA 安装支持：Safari「分享 → 添加到主屏幕」后全屏运行，无地址栏
+- 应用图标直接复用 v0.14 官方像素图标（源 `pwa/icon-source.png` ← `assets/icon/icon_1024.png`，含 maskable 版本）
+- 22 张 iOS 启动图（各机型竖屏 + 横屏），深色底 + 图标 + 标题
+- `art/gen_pwa.py` 一键重新生成全部图标与启动图：`python art/gen_pwa.py`
+- `deploy/` 目录已补齐 PWA 资源，任意静态托管即可安装
+- 更新流程：服务器文件更新后，App 内重开即新版；若图标/启动图/名字有变，需删除主屏幕图标重新添加（iOS 缓存行为）
+
+### v0.14 — 正式图标
 - 图标改为 AI 出图 + 像素化管线：豆包生成 3/4 侧脸插画 → 	ools/pixelate.py 降采样到 192 网格
 - 采用「高分辨率像素画」方案（保留全彩，不做 16 色调色板量化），兼顾精细度与像素感
 - 输出 1024/512/256/128/64/32 + favicon.ico，源图存于 rt/in/icon_raw.jpg

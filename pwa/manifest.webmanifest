@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "赛博道士 · 清场",
+  "short_name": "赛博道士",
+  "description": "赛博道士题材像素横版动作游戏：一击必杀，弹反、时停、二段跳",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#07050c",
+  "theme_color": "#07050c",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
