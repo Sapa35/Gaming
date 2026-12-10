@@ -792,7 +792,7 @@ function drawWords() {
   const tex = IMG.talisman;
   if (!tex || !tex.complete) return;
   const TW = tex.width, TH = tex.height;    // 88 x 132
-  const BASE = 0.34;                        // 成品约 30 x 45 世界像素（比之前小）
+  const BASE = 0.50;                        // 回到上一版尺寸：约 44 x 66 世界像素
   const SLICES = 10;
 
   for (const w of words) {
