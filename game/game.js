@@ -1519,13 +1519,13 @@ function drawOverlay() {
     ctx.textAlign = 'center';
     const tv = spr('txt_victory');
     if (tv && tv.complete) {
-      const tw = 300, th = tv.height * tw / tv.width;
-      ctx.drawImage(tv, W / 2 - tw / 2, 92, tw, th);
+      const tw = 600, th = tv.height * tw / tv.width;
+      ctx.drawImage(tv, W / 2 - tw / 2, 70, tw, th);
     }
     ctx.font = '12px monospace'; ctx.fillStyle = '#f2eee6';
-    ctx.fillText('一刀未死，漂亮', W / 2, 214);
+    ctx.fillText('一刀未死，漂亮', W / 2, 300);
     ctx.fillStyle = '#ffd9a0';
-    ctx.fillText(IS_TOUCH ? '点击画面 / 重来按钮' : '按 R 再来一局', W / 2, 240);
+    ctx.fillText(IS_TOUCH ? '点击画面 / 重来按钮' : '按 R 再来一局', W / 2, 326);
     ctx.textAlign = 'left';
   } else if (player.dead) {
     ctx.fillStyle = 'rgba(40,4,12,0.62)'; ctx.fillRect(0, 0, W, H);
