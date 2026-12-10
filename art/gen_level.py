@@ -445,8 +445,8 @@ def main():
         # 背景：轻度虚化 + 压暗，和清晰的中景拉开层次
         a = im.split()[3]
         rgb = im.convert("RGB").filter(ImageFilter.GaussianBlur(0.85))
-        rgb = ImageEnhance.Brightness(rgb).enhance(0.76)
-        rgb = ImageEnhance.Color(rgb).enhance(0.9)
+        rgb = ImageEnhance.Brightness(rgb).enhance(0.66)
+        rgb = ImageEnhance.Color(rgb).enhance(0.7)
         im = rgb.convert("RGBA")
         im.putalpha(a.point(lambda v: v))
         im.save(os.path.join(OUT_BG, name + ".png"))

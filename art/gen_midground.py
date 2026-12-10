@@ -299,8 +299,8 @@ def main():
             im = fruit(seed, w, h, name)
         else:
             im = arcade(seed, w, h, name)
-        im = ImageEnhance.Color(im).enhance(0.78)
-        im = ImageEnhance.Brightness(im).enhance(0.9)
+        im = ImageEnhance.Color(im).enhance(0.6)
+        im = ImageEnhance.Brightness(im).enhance(0.8)
         im.save(os.path.join(OUT, name + ".png"))
         print(name, kind, im.size, SURFACES.get(name))
 
