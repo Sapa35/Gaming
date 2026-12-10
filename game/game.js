@@ -160,6 +160,7 @@ function rectsOverlap(a, b) {
 
 /* ------------------------------------------------------------------ fx pools */
 const particles = [], slashes = [], rings = [], charms = [], words = [], bagua = [];
+const ghosts = [];            // 赛博拖尾残影
 const shake = { t: 0, mag: 0 };
 let hitstop = 0, flash = 0, zoomPunch = 0;
 
@@ -334,6 +335,18 @@ function updatePlayer(dt) {
     if (pressed('roll')) tryRoll();
   }
 
+  // 赛博拖尾：移动时每 35ms 留一道变色残影
+  player.trailT = (player.trailT || 0) - dt;
+  if (Math.abs(player.vx) > 70 && player.trailT <= 0) {
+    player.trailT = 0.035;
+    ghosts.push({
+      x: player.x, y: player.y, facing: player.facing,
+      t: 0, life: 0.30,
+      hue: (clock * 300 + Math.random() * 40) % 360
+    });
+    if (ghosts.length > 24) ghosts.shift();
+  }
+
   if (player.onGround && Math.abs(player.vx) > 90) {
     player.dustT -= dt;
     player.runPhase += dt * (4 + Math.abs(player.vx) * 0.035);
@@ -430,39 +443,6 @@ function spawnEnemy(type, x) {
   });
 }
 
-function bloodBurst(x, y, dir) {
-  // 更明显的爆血：大滴飞溅 + 血雾 + 大块喷溅 + 冲击红环
-  for (let i = 0; i < 30; i++) {
-    const a = Math.random() * Math.PI * 2;
-    const sp = 120 + Math.random() * 300;
-    particles.push({
-      x, y, vx: Math.cos(a) * sp + dir * 110, vy: Math.sin(a) * sp - 90,
-      life: 0.45 + Math.random() * 0.5, max: 0.95,
-      col: Math.random() < 0.5 ? '#e01a2a' : '#9c0d1c',
-      r: 2.0 + Math.random() * 2.8, g: 1000, blood: true
-    });
-  }
-  for (let i = 0; i < 18; i++) {
-    const a = Math.random() * Math.PI * 2;
-    particles.push({
-      x, y, vx: Math.cos(a) * 60 + dir * 50, vy: Math.sin(a) * 60 - 40,
-      life: 0.22 + Math.random() * 0.22, max: 0.44,
-      col: '#ff4a55', r: 1.2 + Math.random() * 1.8, g: 520, blood: true
-    });
-  }
-  // 大块喷溅：慢速大火滴，落地感更强
-  for (let i = 0; i < 6; i++) {
-    const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2;
-    particles.push({
-      x, y, vx: Math.cos(a) * (60 + Math.random() * 90) + dir * 60, vy: Math.sin(a) * 120,
-      life: 0.5 + Math.random() * 0.35, max: 0.85,
-      col: '#b3121f', r: 3.4 + Math.random() * 2.6, g: 1100, blood: true
-    });
-  }
-  ring(x, y, 6, 46, '#c01526', 0.32, 3);
-  ring(x, y, 3, 28, '#ff5560', 0.22, 2);
-}
-
 function hitEnemy(e, dmg, dir) {
   if (e.dead) return;
   e.dead = true;
@@ -473,7 +453,6 @@ function hitEnemy(e, dmg, dir) {
   addShake(6); flash = 0.3; zoomPunch = Math.max(zoomPunch, 0.018);
   puff(e.x, e.y - e.h / 2, 16, '#ffd9a0', 230, 0.45);
   puff(e.x, e.y - e.h / 2, 10, '#7ef0ff', 200, 0.55);
-  bloodBurst(e.x, e.y - e.h / 2, dir);
   ring(e.x, e.y - e.h / 2, 4, 46, '#ffe0b0', 0.35, 2);
   charm(e.x, e.y - e.h / 2, 4, 90, 130);
   banishWord(e.x, e.y - e.h / 2);
@@ -580,7 +559,7 @@ const WAVES = [
 let waveIndex = -1, waveTimer = 0, gameState = 'title', winT = 0;
 
 function startGame() {
-  enemies.length = 0; projectiles.length = 0; particles.length = 0;
+  enemies.length = 0; projectiles.length = 0; particles.length = 0; ghosts.length = 0;
   slashes.length = 0; rings.length = 0; charms.length = 0; words.length = 0; bagua.length = 0;
   player.x = 120; player.y = GROUND; player.vx = player.vy = 0;
   player.hp = player.maxHp; player.dead = false; player.state = 'idle';
@@ -1090,6 +1069,20 @@ function render(dt) {
   }
 
   for (const b of bagua) drawBagua(b);
+  // —— 赛博拖尾：色相流动的残影
+  for (const g of ghosts) {
+    const k = 1 - g.t / g.life;
+    const im = spr(heroFrame());
+    if (!im || !im.complete) continue;
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = 0.34 * k;
+    ctx.filter = `hue-rotate(${g.hue.toFixed(0)}deg) saturate(1.9) brightness(1.25)`;
+    ctx.translate(g.x, g.y);
+    if (g.facing < 0) ctx.scale(-1, 1);
+    ctx.drawImage(im, -im.width / 2, -im.height);
+    ctx.restore();
+  }
   if (!player.dead) { shadow(player.x, player.y, 30); drawPlayer(); }
 
   for (const s of slashes) {
@@ -1242,6 +1235,11 @@ function update(dt) {
     if (s.delay > 0) { s.delay -= dt; continue; }
     s.t += dt * (ts.active ? 0.4 : 1);
     if (s.t >= s.dur) slashes.splice(i, 1);
+  }
+  for (let i = ghosts.length - 1; i >= 0; i--) {
+    const g = ghosts[i];
+    g.t += dt * (ts.active ? 0.35 : 1);
+    if (g.t >= g.life) ghosts.splice(i, 1);
   }
   for (let i = rings.length - 1; i >= 0; i--) {
     rings[i].life -= dt * (ts.active ? 0.5 : 1);
