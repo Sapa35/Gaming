@@ -63,7 +63,7 @@ share/                发给朋友的压缩包
 
 ### v0.15 — iPhone PWA（添加到主屏幕即 App）（当前）
 - 新增 PWA 安装支持：Safari「分享 → 添加到主屏幕」后全屏运行，无地址栏
-- 应用图标直接复用 v0.14 官方像素图标（源 `pwa/icon-source.png` ← `assets/icon/icon_1024.png`，含 maskable 版本）
+- 应用图标：用户提供的封面插画方图（`pwa/icon-source.png`，与 v0.14 图标同源），含 maskable 版本
 - 22 张 iOS 启动图（各机型竖屏 + 横屏），深色底 + 图标 + 标题
 - `art/gen_pwa.py` 一键重新生成全部图标与启动图：`python art/gen_pwa.py`
 - `deploy/` 目录已补齐 PWA 资源，任意静态托管即可安装
