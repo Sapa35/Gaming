@@ -114,7 +114,7 @@ loadImg('fx_sky', 'assets/sprites/fx_sky.png');
 
 loadImg('ult_idle', 'assets/sprites/ult_idle.png');
 loadImg('txt_victory', 'assets/sprites/txt_victory.png');
-loadImg('txt_death', 'assets/sprites/txt_death.png');
+for (let i = 0; i < 4; i++) loadImg('txt_death_' + i, 'assets/sprites/txt_death_' + i + '.png');
 for (const k of ['rail', 'debris']) loadImg('fg_' + k, 'assets/sprites/fg_' + k + '.png');
 for (const k of ['mid_b1','mid_b2','mid_b3','mid_b4','mid_b5','mid_b6']) loadImg(k, 'assets/sprites/' + k + '.png');
 
@@ -1531,9 +1531,10 @@ function drawOverlay() {
   } else if (player.dead) {
     ctx.fillStyle = 'rgba(40,4,12,0.62)'; ctx.fillRect(0, 0, W, H);
     ctx.textAlign = 'center';
-    const td = spr('txt_death');
+    const fi = Math.min(3, Math.floor(player.animT / 0.11));
+    const td = spr('txt_death_' + fi);
     if (td && td.complete) {
-      const dw = 340, dh = td.height * dw / td.width;
+      const dw = 380, dh = td.height * dw / td.width;
       ctx.drawImage(td, W / 2 - dw / 2, 168 - dh / 2, dw, dh);
     }
     ctx.fillStyle = '#f2eee6'; ctx.font = '10px monospace';
