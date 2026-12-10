@@ -66,7 +66,8 @@ function check(name, ok, detail) {
   await sleep(900);
   check('电脑：资源加载完成', await waitReady());
 
-  check('电脑：不显示触屏按钮', (await ev("getComputedStyle(document.getElementById('touch')).display")) === 'none');
+  const touchInfo = await ev("JSON.stringify({ d: getComputedStyle(document.getElementById('touch')).display, cls: document.body.className })");
+  check('电脑：不显示触屏按钮', JSON.parse(touchInfo).d === 'none', touchInfo);
   check('电脑：画布已适配', await ev('document.getElementById("game").clientWidth > 0'));
 
   await key('Enter'); await ev('DBG.step(0.1)');
@@ -93,7 +94,7 @@ function check(name, ok, detail) {
   check('手机：资源加载完成', await waitReady());
 
   check('手机：进入触屏模式', await ev("document.body.classList.contains('touch')"));
-  check('手机：6 个操作键 + 1 个重来键', (await ev("document.querySelectorAll('#touch [data-k]').length")) === 7);
+  check('手机：4 个操作键 + 1 个重来键 + 摇杆', (await ev("document.querySelectorAll('#touch [data-k]').length")) === 5 && (await ev("!!document.getElementById('stick')")));
   check('手机：按键不遮挡画面', (await ev(`
     (() => {
       const c = document.getElementById('game').getBoundingClientRect();
@@ -111,10 +112,12 @@ function check(name, ok, detail) {
   await ev('DBG.step(0.4)');
 
   const x0 = await ev('DBG.state().x');
-  await ev("document.querySelector('[data-k=right]').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}))");
+  const downJs = "(() => { const st = document.getElementById('stick'); const r = st.getBoundingClientRect(); const cx = r.left + r.width/2, cy = r.top + r.height/2; st.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: cx + r.width*0.32, clientY: cy, pointerId: 1 })); })()";
+  const upJs = "(() => { const st = document.getElementById('stick'); const r = st.getBoundingClientRect(); st.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientX: r.left + r.width/2, clientY: r.top + r.height/2, pointerId: 1 })); })()";
+  await ev(downJs);
   await ev('DBG.step(0.5)');
-  await ev("document.querySelector('[data-k=right]').dispatchEvent(new PointerEvent('pointerup',{bubbles:true}))");
-  check('手机：按住「▶」移动', (await ev('DBG.state().x')) > x0);
+  await ev(upJs);
+  check('手机：摇杆右推可移动', (await ev('DBG.state().x')) > x0);
 
   await ev('player.iframes=0; DBG.hurt(); DBG.step(0.1)');
   check('手机：死亡后出现重来按钮',

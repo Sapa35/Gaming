@@ -103,7 +103,7 @@ const keys = {};
 const KEYMAP = {
   ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
   ArrowUp: 'jump', KeyW: 'jump', ArrowDown: 'down', KeyS: 'down',
-  KeyJ: 'attack', KeyK: 'block', Space: 'stop', KeyL: 'stop',
+  KeyJ: 'attack', KeyK: 'roll', ShiftLeft: 'roll', Space: 'stop', KeyL: 'stop',
   KeyR: 'restart', Enter: 'start'
 };
 addEventListener('keydown', e => {
@@ -226,7 +226,7 @@ const player = {
   x: 120, y: GROUND, vx: 0, vy: 0, w: 22, h: 54,
   facing: 1, onGround: true, jumps: 2, hp: 1, maxHp: 1,
   state: 'idle', animT: 0, iframes: 0, blink: false,
-  attackT: 0, hitSet: null, dead: false,
+  attackT: 0, hitSet: null, dead: false, rollT: 0, rollCd: 0,
   squash: 1, lean: 0, runPhase: 0, dustT: 0
 };
 const ts = { active: false, t: 0, cd: 0, max: 3.0, cdMax: 8.0, ring: 0 };
@@ -267,6 +267,21 @@ function tryJump() {
   player.state = 'air';
 }
 
+function tryRoll() {
+  if (player.dead || player.rollCd > 0 || !player.onGround) return;
+  if (player.state === 'attack' || player.state === 'roll') return;
+  player.state = 'roll';
+  player.rollT = 0.32;
+  player.rollCd = 0.55;
+  player.iframes = Math.max(player.iframes, 0.34);   // 翻滚期间短暂无敌
+  player.vx = player.facing * 430;
+  player.lean = 0.22 * player.facing;
+  player.squash = 0.86;
+  dust(player.x, player.y, 7);
+  ring(player.x, player.y - 16, 6, 34, '#8ef4ff', 0.28, 2);
+  sfx('jump');
+}
+
 function hurtPlayer(from) {
   if (player.iframes > 0 || player.dead) return;
   if (player.state === 'block') {
@@ -290,13 +305,18 @@ function updatePlayer(dt) {
   if (player.dead) { player.animT += dt; player.squash += (1 - player.squash) * 0.1; return; }
   player.iframes = Math.max(0, player.iframes - dt);
   player.attackT = Math.max(0, player.attackT - dt);
+  player.rollCd = Math.max(0, player.rollCd - dt);
   player.animT += dt;
   player.squash += (1 - player.squash) * Math.min(1, dt * 12);
   const targetLean = player.state === 'attack' ? 0.14 * player.facing
     : (Math.abs(player.vx) > 40 && player.onGround ? 0.10 * player.facing : 0);
   player.lean += (targetLean - player.lean) * Math.min(1, dt * 10);
 
-  if (player.state === 'attack') {
+  if (player.state === 'roll') {
+    player.rollT -= dt;
+    player.vx *= Math.pow(0.06, dt);
+    if (player.rollT <= 0) { player.state = player.onGround ? 'idle' : 'air'; }
+  } else if (player.state === 'attack') {
     player.vx *= Math.pow(0.02, dt);
     if (player.attackT <= 0) player.state = 'idle';
   } else {
@@ -309,6 +329,7 @@ function updatePlayer(dt) {
     player.state = player.onGround ? (Math.abs(player.vx) > 12 ? 'run' : 'idle') : 'air';
     if (pressed('jump')) tryJump();
     if (pressed('attack')) startAttack();
+    if (pressed('roll')) tryRoll();
   }
 
   if (player.onGround && Math.abs(player.vx) > 90) {
@@ -584,6 +605,7 @@ function heroFrame() {
   if (p.dead) return 'hero_jump_3';
   if (p.state === 'attack') return `hero_attack_${Math.min(4, Math.floor((1 - p.attackT / 0.30) * 5))}`;
   if (p.state === 'block') return `hero_block_${Math.floor(p.animT * 8) % 3}`;
+  if (p.state === 'roll') return `hero_run_${Math.floor(p.animT * 16) % 6}`;
   if (!p.onGround) {
     if (p.vy < -70) return 'hero_jump_1';
     if (p.vy < 70) return 'hero_jump_2';
@@ -1223,6 +1245,45 @@ function initTouch() {
     el.addEventListener('pointerleave', up);
     el.addEventListener('contextmenu', e => e.preventDefault());
   }
+
+  // ---- 虚拟摇杆 ----
+  const stick = document.getElementById('stick');
+  const knob = document.getElementById('knob');
+  let stickId = null;
+  const DEAD = 0.30;
+  const setStick = (e) => {
+    const r = stick.getBoundingClientRect();
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    let dx = e.clientX - cx, dy = e.clientY - cy;
+    const max = r.width * 0.34;
+    const len = Math.hypot(dx, dy) || 1;
+    const k = Math.min(1, len / max);
+    knob.style.transform = `translate(${(dx / len) * max * k}px, ${(dy / len) * max * k}px)`;
+    const nx = dx / max;
+    if (nx < -DEAD && !keys.left) { keys.left = true; keys.leftPressed = true; }
+    else if (nx >= -DEAD) keys.left = false;
+    if (nx > DEAD && !keys.right) { keys.right = true; keys.rightPressed = true; }
+    else if (nx <= DEAD) keys.right = false;
+  };
+  const releaseStick = () => {
+    stickId = null;
+    knob.style.transform = 'translate(0px, 0px)';
+    keys.left = false; keys.right = false;
+  };
+  stick.addEventListener('pointerdown', e => {
+    e.preventDefault(); stickId = e.pointerId;
+    stick.setPointerCapture(e.pointerId);
+    audioInit();
+    if (gameState === 'title') startGame();
+    setStick(e);
+  });
+  stick.addEventListener('pointermove', e => {
+    if (stickId === e.pointerId) { e.preventDefault(); setStick(e); }
+  });
+  for (const ev of ['pointerup', 'pointercancel']) {
+    stick.addEventListener(ev, e => { if (stickId === e.pointerId) { e.preventDefault(); releaseStick(); } });
+  }
+  stick.addEventListener('contextmenu', e => e.preventDefault());
 }
 
 layoutStage();
