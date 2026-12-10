@@ -83,20 +83,20 @@
     left: max(16px, env(safe-area-inset-left));
     bottom: max(10px, env(safe-area-inset-bottom));
     margin-left: 34px;                 /* 整体往右偏移 */
-    width: 138px; height: 138px;
+    width: 96px; height: 96px;
     pointer-events: auto; touch-action: none;
     background: var(--stick-base) center / contain no-repeat;
     filter: drop-shadow(0 0 12px rgba(90, 220, 250, .38));
   }
   body.touch #stick::after {
-    content: ''; position: absolute; inset: -15%;
+    content: ''; position: absolute; inset: -12%;
     background: var(--ring-ornate) center / contain no-repeat;
     opacity: .82; pointer-events: none;
     animation: runeSpin 44s linear infinite reverse;
   }
   body.touch #knob {
     position: absolute; left: 50%; top: 50%;
-    width: 66px; height: 66px; margin: -33px 0 0 -33px;
+    width: 48px; height: 48px; margin: -24px 0 0 -24px;
     background: var(--stick-knob) center / contain no-repeat;
     filter: drop-shadow(0 0 10px rgba(120, 240, 255, .45));
     will-change: transform;
@@ -122,15 +122,8 @@
                 inset 0 0 14px rgba(120, 200, 230, .12);
     transition: transform .06s ease-out, box-shadow .12s;
   }
-  /* 符文环装饰（缓慢旋转） */
-  body.touch .btn::after {
-    content: ''; position: absolute; inset: -13%;
-    background: var(--ring-bagua) center / contain no-repeat;
-    opacity: .85; pointer-events: none;
-    animation: runeSpin 30s linear infinite;
-  }
   @keyframes runeSpin { from { transform: rotate(0deg) } to { transform: rotate(360deg) } }
-  @media (prefers-reduced-motion: reduce) { body.touch .btn::after { animation: none } }
+  @media (prefers-reduced-motion: reduce) { body.touch #stick::after { animation: none } }
   /* 毛笔字标签 */
   body.touch .btn::before {
     content: ''; position: absolute; inset: 12%;
