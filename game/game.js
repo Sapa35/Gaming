@@ -627,7 +627,7 @@ function updateEnemies(dt) {
       e.bob += dt * 2;
       if (e.baseY === undefined) e.baseY = e.y;
       e.y = e.baseY + Math.sin(e.bob) * 12;
-      const targetX = Math.max(150, Math.min(W - 150, player.x));
+      const targetX = Math.max(150, Math.min(WORLD_W - 150, player.x));
       const gap = targetX - e.x;
       if (Math.abs(gap) > 70) e.x += Math.sign(gap) * Math.min(Math.abs(gap) - 70, 55 * dt);
       e.vx = 0;
@@ -640,7 +640,7 @@ function updateEnemies(dt) {
       }
     }
     if (e.state !== 'windup' && e.state !== 'strike') { e.x += e.vx * dt; e.vx *= Math.pow(0.02, dt); }
-    e.x = Math.max(24, Math.min(W - 24, e.x));
+    e.x = Math.max(24, Math.min(WORLD_W - 24, e.x));
     if (e.type !== 'drone') e.y = GROUND;
   }
   for (let i = enemies.length - 1; i >= 0; i--) if (enemies[i].dead && enemies[i].deathT <= 0) enemies.splice(i, 1);
@@ -662,7 +662,7 @@ function updateProjectiles(dt) {
     } else if (rectsOverlap({ x: p.x - p.r, y: p.y - p.r, w: p.r * 2, h: p.r * 2 }, playerBox())) {
       hurtPlayer({ x: p.x }); projectiles.splice(i, 1); continue;
     }
-    if (p.life <= 0 || p.x < -20 || p.x > W + 20 || p.y > H) projectiles.splice(i, 1);
+    if (p.life <= 0 || p.x < camX - 80 || p.x > camX + W + 80 || p.y > H) projectiles.splice(i, 1);
   }
 }
 
