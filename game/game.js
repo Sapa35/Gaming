@@ -56,7 +56,13 @@ function refitSoon() {
 }
 window.addEventListener('resize', refitSoon);
 window.addEventListener('orientationchange', refitSoon);
-window.addEventListener('pointerdown', () => { layoutStage(); fitCanvas(); }, { passive: true });
+let __lastFit = 0;
+window.addEventListener('pointerdown', () => {
+  const now = performance.now();
+  if (now - __lastFit < 500) return;      // 连点时不再每次都强制重排
+  __lastFit = now;
+  layoutStage(); fitCanvas();
+}, { passive: true });
 if (window.visualViewport) window.visualViewport.addEventListener('resize', refitSoon);
 
 /* ------------------------------------------------------------------ assets */
@@ -161,10 +167,30 @@ function rectsOverlap(a, b) {
 /* ------------------------------------------------------------------ fx pools */
 const particles = [], slashes = [], rings = [], charms = [], words = [], bagua = [];
 const ghosts = [];            // 赛博拖尾残影
+const GHOST_BUCKETS = 12;     // 色相分档，预烘焙避免每帧 filter
+const ghostCache = new Map();
+
+function ghostSprite(key, hue) {
+  const b = Math.floor(((hue % 360) + 360) % 360 / (360 / GHOST_BUCKETS)) % GHOST_BUCKETS;
+  const ck = key + '|' + b;
+  let c = ghostCache.get(ck);
+  if (c) return c;
+  const src = spr(key);
+  if (!src || !src.complete) return null;
+  c = document.createElement('canvas');
+  c.width = src.width; c.height = src.height;
+  const g2 = c.getContext('2d');
+  g2.filter = `hue-rotate(${b * (360 / GHOST_BUCKETS)}deg) saturate(2.0) brightness(1.35)`;
+  g2.drawImage(src, 0, 0);
+  ghostCache.set(ck, c);
+  return c;
+}
 const shake = { t: 0, mag: 0 };
 let hitstop = 0, flash = 0, zoomPunch = 0;
 
+const MAX_PARTICLES = 700;
 function puff(x, y, n, col, spd = 120, life = 0.45, grav = 420) {
+  if (particles.length > MAX_PARTICLES) return;
   for (let i = 0; i < n; i++) {
     const a = Math.random() * Math.PI * 2, s = spd * (0.3 + Math.random());
     particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 40,
@@ -348,6 +374,7 @@ function updatePlayer(dt) {
       ts: tsOn
     });
     if (ghosts.length > (tsOn ? 16 : 24)) ghosts.shift();
+    if (ghostCache.size > 120) ghostCache.clear();
   }
 
   if (player.onGround && Math.abs(player.vx) > 90) {
@@ -790,11 +817,13 @@ function drawWords() {
 
   for (const w of words) {
     const k = w.t / w.life;
-    if (!w.tmp) {
-      w.tmp = document.createElement('canvas');
-      w.tmp.width = TW; w.tmp.height = TH;
+    // 复用同一块离屏画布：避免每次击杀都新建 canvas（移动端会耗尽 canvas 配额）
+    if (!drawWords.scratch) {
+      drawWords.scratch = document.createElement('canvas');
+      drawWords.scratch.width = TW; drawWords.scratch.height = TH;
     }
-    const g = w.tmp.getContext('2d');
+    const scratch = drawWords.scratch;
+    const g = scratch.getContext('2d');
     g.clearRect(0, 0, TW, TH);
     g.drawImage(tex, 0, 0);
 
@@ -838,7 +867,7 @@ function drawWords() {
     const sh = TH / SLICES;
     for (let i = 0; i < SLICES; i++) {
       const off = Math.sin(w.t * 11 - i * 0.7) * (1.2 + i * 0.16);
-      ctx.drawImage(w.tmp, 0, i * sh, TW, sh, -TW / 2 + off, -TH / 2 + i * sh, TW, sh);
+      ctx.drawImage(scratch, 0, i * sh, TW, sh, -TW / 2 + off, -TH / 2 + i * sh, TW, sh);
     }
     ctx.restore();
 
@@ -1029,6 +1058,7 @@ function drawOverlay() {
 }
 
 function render(dt) {
+  ctx.filter = 'none';                    // 防御：上帧若异常残留滤镜会拖垮整屏
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = '#07050c'; ctx.fillRect(0, 0, W, H);
 
@@ -1073,49 +1103,38 @@ function render(dt) {
 
   for (const b of bagua) drawBagua(b);
   // —— 赛博拖尾：色相流动的残影（时停时叠加色散与光束）
-  const ghostIm = spr(heroFrame());
-  if (ghostIm && ghostIm.complete) {
-    for (const g of ghosts) {
-      const k = 1 - g.t / g.life;
-      const hot = g.ts;
-      ctx.save();
-      ctx.globalCompositeOperation = hot ? 'screen' : 'lighter';
-      ctx.translate(g.x, g.y);
-      if (g.facing < 0) ctx.scale(-1, 1);
-
-      if (hot) {
-        // 色散：红/青双向偏移
-        for (const [off, hue, al] of [[-2, g.hue, 0.12], [2, g.hue + 180, 0.12]]) {
-          ctx.save();
-          ctx.globalAlpha = al * k;
-          ctx.filter = `hue-rotate(${hue.toFixed(0)}deg) saturate(2.4) brightness(1.5)`;
-          ctx.drawImage(ghostIm, -ghostIm.width / 2 + off, -ghostIm.height);
-          ctx.restore();
-        }
-        // 主残影（更亮）
-        ctx.save();
-        ctx.globalAlpha = 0.26 * k;
-        ctx.filter = `hue-rotate(${g.hue.toFixed(0)}deg) saturate(2.2) brightness(1.6)`;
-        ctx.drawImage(ghostIm, -ghostIm.width / 2, -ghostIm.height);
-        ctx.restore();
-        // 底部光束拉丝
-        ctx.save();
-        ctx.globalAlpha = 0.26 * k;
-        ctx.strokeStyle = `hsl(${g.hue.toFixed(0)}, 100%, 70%)`;
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(-g.facing * 10, -6);
-        ctx.lineTo(-g.facing * (26 + 34 * k), -6);
-        ctx.stroke();
-        ctx.restore();
-      } else {
-        ctx.globalAlpha = 0.34 * k;
-        ctx.filter = `hue-rotate(${g.hue.toFixed(0)}deg) saturate(1.9) brightness(1.25)`;
-        ctx.drawImage(ghostIm, -ghostIm.width / 2, -ghostIm.height);
-      }
-      ctx.restore();
+  const frameKey = heroFrame();
+  for (const g of ghosts) {
+    const k = 1 - g.t / g.life;
+    const hot = g.ts;
+    const main = ghostSprite(frameKey, g.hue);
+    if (!main) continue;
+    ctx.save();
+    ctx.globalCompositeOperation = hot ? 'screen' : 'lighter';
+    ctx.translate(g.x, g.y);
+    if (g.facing < 0) ctx.scale(-1, 1);
+    if (hot) {
+      // 色散：两张不同色相的偏移副本
+      const left = ghostSprite(frameKey, g.hue);
+      const right = ghostSprite(frameKey, g.hue + 180);
+      ctx.globalAlpha = 0.12 * k;
+      if (left) ctx.drawImage(left, -main.width / 2 - 2, -main.height);
+      if (right) ctx.drawImage(right, -main.width / 2 + 2, -main.height);
+      ctx.globalAlpha = 0.26 * k;
+      ctx.drawImage(main, -main.width / 2, -main.height);
+      // 尾部霓虹拉丝
+      ctx.globalAlpha = 0.30 * k;
+      ctx.strokeStyle = `hsl(${g.hue.toFixed(0)}, 100%, 70%)`;
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-g.facing * 10, -6);
+      ctx.lineTo(-g.facing * (26 + 34 * k), -6);
+      ctx.stroke();
+    } else {
+      ctx.globalAlpha = 0.34 * k;
+      ctx.drawImage(main, -main.width / 2, -main.height);
     }
-    ctx.filter = 'none';
+    ctx.restore();
   }
   if (!player.dead) { shadow(player.x, player.y, 30); drawPlayer(); }
 
