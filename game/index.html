@@ -55,10 +55,13 @@
     padding: 14px 18px; font-size: 13px; max-width: 70vw; text-align: center; z-index: 9;
   }
 
+  /* ---------------- stage ---------------- */
+  #stage { position: fixed; inset: 0; display: grid; place-items: center; }
+
   /* ---------------- touch controls ---------------- */
   #touch { display: none; }
   body.touch #touch {
-    display: block; position: fixed; inset: 0; pointer-events: none; z-index: 5;
+    display: block; position: absolute; inset: 0; pointer-events: none; z-index: 5;
   }
   body.touch .pad {
     position: absolute; bottom: max(14px, env(safe-area-inset-bottom));
@@ -92,7 +95,7 @@
   #restart { display: none; }
   body.touch.can-restart #restart {
     display: grid; place-items: center;
-    position: fixed; left: 50%; bottom: 22%; transform: translateX(-50%);
+    position: absolute; left: 50%; bottom: 22%; transform: translateX(-50%);
     width: 118px; height: 52px; border-radius: 26px;
     background: rgba(180, 30, 50, .72);
     border: 1.5px solid rgba(255, 150, 170, .9);
@@ -103,18 +106,21 @@
   }
   body.touch.can-restart #restart.on { transform: translateX(-50%) scale(.95); }
 
-  /* portrait hint */
-  #rotate { display: none; }
+  /* portrait phones: rotate the whole stage instead of showing a hint page.
+     rotate(90deg) => turn the phone to the LEFT (counter-clockwise) to play. */
   @media (orientation: portrait) and (pointer: coarse) {
-    #rotate {
-      display: grid; place-items: center; position: fixed; inset: 0;
-      background: #07050c; color: #8fe9ff; font-size: 15px; z-index: 20;
-      text-align: center; line-height: 1.8;
+    #stage {
+      right: auto; bottom: auto;
+      width: 100vh; height: 100vw;
+      width: 100dvh; height: 100dvw;
+      transform-origin: 0 0;
+      transform: rotate(90deg) translateY(-100%);
     }
   }
 </style>
 </head>
 <body>
+<div id="stage">
 <canvas id="game" width="640" height="360"></canvas>
 
 <div id="touch">
@@ -134,8 +140,7 @@
     </div>
   </div>
 </div>
-
-<div id="rotate">请把手机横过来<br><small>横屏才能正常游玩</small></div>
+</div>
 
 <script src="game.js"></script>
 </body>

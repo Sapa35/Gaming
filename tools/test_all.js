@@ -13,6 +13,7 @@ const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const ROOT = path.resolve(__dirname, '..');
 const PAGE = 'file:///' + path.join(ROOT, 'taoist_game.html').replace(/\\/g, '/');
 const SHOTS = path.join(ROOT, 'game', 'shots_single');
+fs.mkdirSync(SHOTS, { recursive: true });
 const PORT = 9381;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 

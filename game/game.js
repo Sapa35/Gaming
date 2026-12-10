@@ -11,8 +11,11 @@ const ctx = canvas.getContext('2d');
 ctx.imageSmoothingEnabled = false;
 canvas.width = W; canvas.height = H;
 
+const stage = document.getElementById('stage');
 function fitCanvas() {
-  let s = Math.min(window.innerWidth / W, window.innerHeight / H);
+  const vw = (stage && stage.clientWidth) || window.innerWidth;
+  const vh = (stage && stage.clientHeight) || window.innerHeight;
+  let s = Math.min(vw / W, vh / H);
   s = s >= 2 ? Math.floor(s) : Math.max(0.5, s);
   canvas.style.width = (W * s) + 'px';
   canvas.style.height = (H * s) + 'px';
@@ -1149,7 +1152,12 @@ window.onerror = (m, s, l, c) => { DBG.errors.push(String(m) + ' @' + l + ':' + 
 /* ---------------- touch controls ---------------- */
 let IS_TOUCH = false;
 function initTouch() {
-  const isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints || 0) > 0;
+  // 混合本（Windows 触屏笔记本）也会报 maxTouchPoints，需配合移动 UA 才判定为触屏，避免桌面误出按键
+  const ua = navigator.userAgent;
+  const maxTouch = navigator.maxTouchPoints || 0;
+  const isTouch = ('ontouchstart' in window) ||
+    (maxTouch > 0 && /Android|iPhone|iPad|iPod|Mobile/i.test(ua)) ||
+    (maxTouch > 1 && /Macintosh/.test(ua));
   IS_TOUCH = isTouch;
   if (!isTouch) return;
   document.body.classList.add('touch');
