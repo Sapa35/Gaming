@@ -774,7 +774,7 @@ function updateBoss(dt) {
   // ---- 状态机
   if (boss.state === 'idle') {
     boss.cd = Math.max(0, boss.cd - dt);
-    const spd = boss.enraged ? 92 : 58;
+    const spd = boss.enraged ? 72 : 46;
     if (dist > 96 && dist < 380) boss.x += Math.sign(dx) * spd * dt;
     else if (dist < 60) boss.x -= Math.sign(dx) * spd * 0.6 * dt;
     if (boss.cd <= 0) {
@@ -801,7 +801,7 @@ function updateBoss(dt) {
     boss.x += boss.vx * dt;
     boss.x = Math.max(arenaLeft + 60, Math.min(WORLD_W - 60, boss.x));
     puff(boss.x - boss.facing * 14, boss.y - 20, 2, '#ffb0a0', 90, 0.35);
-    if (boss.actT <= 0) { boss.state = 'idle'; boss.cd = boss.enraged ? 0.7 : 1.1; boss.vx = 0; boss.chargeCd = boss.enraged ? 6.5 : 10.0; }
+    if (boss.actT <= 0) { boss.state = 'idle'; boss.cd = boss.enraged ? 0.7 : 1.1; boss.vx = 0; boss.chargeCd = boss.enraged ? 10.0 : 12.0; }
   } else if (boss.state === 'summon') {
     if (boss.actT <= 0.45 && !boss.summoned) {
       boss.summoned = true;
@@ -847,7 +847,7 @@ let arenaLeft = 0;               // Boss 战左边界（玩家不能退出战场
 function bossVolley(kind) {
   // kind: 'red' 可弹反 / 'black' 不可弹反
   const black = kind === 'black';
-  const n = black ? 7 : (boss.enraged ? 9 : 6);
+  const n = black ? 4 : (boss.enraged ? 5 : 4);
   const base = Math.atan2((player.y - 30) - (boss.y - 56), player.x - boss.x);
   for (let i = 0; i < n; i++) {
     const a = base + (i - (n - 1) / 2) * (black ? 0.13 : 0.15);
