@@ -16,6 +16,7 @@ const GRAV = 1500, MAXFALL = 700;
 
 const canvas = document.getElementById('game');
 canvas.addEventListener('pointerdown', () => {   // 手机：点击画面重来
+  if (dialogT > 0.35) { dialogT = -1; return; }
   if (player.dead || gameState === 'win') startGame();
 });
 const ctx = canvas.getContext('2d');
@@ -753,7 +754,8 @@ function startGame() {
   camX = 0;
   boss.alive = false; boss.dead = false; boss.hp = boss.maxHp; boss.summonedTotal = 0; gateX = 0;
   arenaLeft = 0; boss.vx = 0; boss.vy = 0; boss.y = GROUND; boss.state = 'idle';
-  pendingSpawns.length = 0; auras.length = 0; deathT = 0; killCount = 0; ultReady = false; ult.active = false; ult.hp = 0;
+  pendingSpawns.length = 0; auras.length = 0; deathT = 0;
+  clearedGroups = 0; pack = null; packSpawned = false; dialogT = -1; killCount = 0; ultReady = false; ult.active = false; ult.hp = 0;
   for (const sp of SPAWNS) sp.done = false;
   waveIndex = -1; waveTimer = 0.8; winT = 0; gameState = 'play';
   ts.active = false; ts.t = 0; ts.cd = 0;
@@ -882,7 +884,11 @@ function updateBoss(dt) {
 }
 
 const bossQueue = [];            // 延迟招式队列
-let arenaLeft = 0;               // Boss 战左边界（玩家不能退出战场）
+let arenaLeft = 0;
+let clearedGroups = 0;            // 已清场次数
+let pack = null;                  // 血包
+let packSpawned = false;
+let dialogT = -1;                 // >=0 表示弹窗中（游戏暂停）               // Boss 战左边界（玩家不能退出战场）
 
 function bossVolley(kind) {
   // kind: 'red' 可弹反 / 'black' 不可弹反
@@ -944,7 +950,23 @@ function updateWaves(dt) {
   }
 
   // 清场即解除封锁（没有活着的敌人，且队列已空）
-  if (gateX > 0 && pendingSpawns.length === 0 && !enemies.some(e => !e.dead)) gateX = 0;
+  if (gateX > 0 && pendingSpawns.length === 0 && !enemies.some(e => !e.dead)) {
+    gateX = 0;
+    clearedGroups++;
+    if (clearedGroups >= 3 && !packSpawned) {
+      packSpawned = true;
+      // 找一栋中景建筑，把血包放在它屋顶上
+      let host = null;
+      for (const b of MID_BUILDINGS) {
+        if (b.x + b.w > player.x + 40 && b.x < player.x + 520) { host = b; break; }
+      }
+      if (host) {
+        pack = { x: host.x + host.w / 2, y: GROUND - host.h + host.roof - 12, t: 0 };
+      } else {
+        pack = { x: player.x + 180, y: GROUND - 120, t: 0 };
+      }
+    }
+  }
 
   // 战斗中：把所有敌人夹在封锁线以内，防止狙击手站在墙外
   if (gateX > 0) {
@@ -1760,6 +1782,25 @@ function drawOverlay() {
     ctx.fillStyle = '#ffd9a0';
     ctx.fillText(IS_TOUCH ? '点击画面 / 重来按钮' : '按 R 再来一局', W / 2, 326);
     ctx.textAlign = 'left';
+  } else if (dialogT >= 0) {
+    const a = Math.min(1, dialogT * 6);
+    ctx.fillStyle = `rgba(6,5,10,${0.62 * a})`;
+    ctx.fillRect(0, 0, W, H);
+    const bw = 300, bh = 78, bx = (W - bw) / 2, by = H / 2 - bh / 2;
+    ctx.globalAlpha = a;
+    ctx.fillStyle = 'rgba(20,16,24,0.96)';
+    ctx.fillRect(bx, by, bw, bh);
+    ctx.strokeStyle = '#ffd27a'; ctx.lineWidth = 2;
+    ctx.strokeRect(bx + 1, by + 1, bw - 2, bh - 2);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffe9b8'; ctx.font = 'bold 13px monospace';
+    ctx.fillText('能回满血的药包', W / 2, by + 30);
+    ctx.fillStyle = '#b9b2c8'; ctx.font = '11px monospace';
+    ctx.fillText('但因为你只有一滴血所以并没有什么用', W / 2, by + 52);
+    ctx.fillStyle = '#6f6880'; ctx.font = '9px monospace';
+    ctx.fillText(IS_TOUCH ? '点击继续' : '按任意键继续', W / 2, by + 68);
+    ctx.globalAlpha = 1;
+    ctx.textAlign = 'left';
   } else if (player.dead) {
     ctx.fillStyle = 'rgba(40,4,12,0.62)'; ctx.fillRect(0, 0, W, H);
     ctx.textAlign = 'center';
@@ -1797,6 +1838,25 @@ function render(dt) {
   ctx.translate(-Math.round(camX), 0);
   drawPlatforms();
   drawGate();
+  if (pack) {
+    const pu = 0.75 + 0.25 * Math.sin(pack.t * 5);
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    const g = ctx.createRadialGradient(pack.x, pack.y, 2, pack.x, pack.y, 34);
+    g.addColorStop(0, `rgba(255,120,140,${0.45 * pu})`);
+    g.addColorStop(1, 'rgba(255,80,110,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(pack.x, pack.y, 34, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    ctx.save();
+    ctx.translate(pack.x, pack.y + Math.sin(pack.t * 3) * 2);
+    ctx.fillStyle = '#f4ece0';
+    ctx.fillRect(-9, -7, 18, 14);
+    ctx.fillStyle = '#d81e2c';
+    ctx.fillRect(-2.5, -5, 5, 10);
+    ctx.fillRect(-6, -1.5, 12, 5);
+    ctx.restore();
+  }
   drawBoss();
 
   const sorted = [...enemies].sort((a, b) => a.y - b.y);
@@ -2042,6 +2102,24 @@ function update(dt) {
   if (player.dead) deathT += dt;
   zoomPunch *= Math.pow(0.02, dt);
   if (shake.t > 0) { shake.t -= dt; shake.mag *= Math.pow(0.02, dt); }
+
+  if (dialogT >= 0) {
+    dialogT += dt;
+    if (dialogT > 0.35 && (pressed('attack') || pressed('jump') || pressed('start') || pressed('restart'))) {
+      dialogT = -1;
+    }
+    return;
+  }
+
+  if (pack) {
+    pack.t += dt;
+    if (!player.dead && Math.abs(player.x - pack.x) < 30 && Math.abs((player.y - 30) - pack.y) < 64) {
+      pack = null;
+      dialogT = 0;                 // 触发弹窗并暂停
+      flash = Math.max(flash, 0.4);
+      for (let i = 0; i < 16; i++) puff(player.x, player.y - 30, 1, '#ff8fa0', 160, 0.6);
+    }
+  }
 
   updateTimeStop(dt);
   const worldDt = dt * (ts.active ? (ult.active ? 0 : 0.22) : 1);
