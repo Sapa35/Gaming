@@ -942,7 +942,7 @@ const boss = { alive: false, dead: false, x: BOSS_X, y: GROUND, vx: 0, vy: 0,
 function spawnBoss() {
   boss.alive = true; boss.dead = false;
   boss.x = BOSS_X; boss.y = GROUND; boss.hp = boss.maxHp;
-  boss.t = 0; boss.cd = 1.4; boss.state = 'idle'; boss.actT = 0; boss.y = GROUND; boss.vy = 0; boss.summoned = false; bossQueue.length = 0; boss.enraged = false; boss.phase = 0;
+  boss.t = 0; boss.cd = 1.4; boss.state = 'idle'; boss.actT = 0; boss.y = GROUND; boss.vy = 0; boss.summoned = false; bossQueue.length = 0; boss.chargeCd = 4; boss.enraged = false; boss.phase = 0;
   addShake(9); flash = 0.55;
   ring(boss.x, boss.y - 50, 20, 300, '#ff5a6e', 0.7, 4);
   sfx('banish');
@@ -957,6 +957,7 @@ function updateBoss(dt) {
   boss.facing = dx >= 0 ? 1 : -1;
   boss.state = boss.state || 'idle';
   boss.actT = (boss.actT || 0) - dt;
+  boss.chargeCd = (boss.chargeCd === undefined ? 4 : boss.chargeCd) - dt;
 
   // ---- 贴身伤害
   if (!player.dead && player.iframes <= 0) {
@@ -974,9 +975,10 @@ function updateBoss(dt) {
     else if (dist < 60) boss.x -= Math.sign(dx) * spd * 0.6 * dt;
     if (boss.cd <= 0) {
       // 按距离与阶段挑选招式
-      // 远距离一定冲锋（把距离拉回来），近距离用弹幕/砸地
+      // 远距离一定冲锋；贴身时也会周期性冲锋（chargeCd 归零就强制）
       let pool;
-      if (dist > 260) pool = ['charge', 'charge', 'shoot'];
+      if (boss.chargeCd <= 0) pool = ['charge'];
+      else if (dist > 260) pool = ['charge', 'charge', 'shoot'];
       else if (dist > 96) pool = ['charge', 'shoot', 'slam'];
       else pool = ['shoot', 'shoot', 'slam'];
       if (boss.enraged) pool.push('summon');
@@ -995,7 +997,7 @@ function updateBoss(dt) {
     boss.x += boss.vx * dt;
     boss.x = Math.max(3300, Math.min(WORLD_W - 60, boss.x));
     puff(boss.x - boss.facing * 14, boss.y - 20, 2, '#ffb0a0', 90, 0.35);
-    if (boss.actT <= 0) { boss.state = 'idle'; boss.cd = boss.enraged ? 0.7 : 1.1; boss.vx = 0; }
+    if (boss.actT <= 0) { boss.state = 'idle'; boss.cd = boss.enraged ? 0.7 : 1.1; boss.vx = 0; boss.chargeCd = boss.enraged ? 3.2 : 5.0; }
   } else if (boss.state === 'summon') {
     if (boss.actT <= 0.45 && !boss.summoned) {
       boss.summoned = true;
