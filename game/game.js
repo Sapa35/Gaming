@@ -1428,6 +1428,7 @@ function drawPlayer() {
 }
 
 function drawHUD() {
+  document.body.classList.toggle('ult-ready', ultReady && !ult.active);
   // 大招：金色巨像血条（左上角，小尺寸）
   if (ult.active) {
     const w = 150, hh = 7, x = 16, y = 52;

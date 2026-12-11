@@ -94,7 +94,7 @@ function check(name, ok, detail) {
   check('手机：资源加载完成', await waitReady());
 
   check('手机：进入触屏模式', await ev("document.body.classList.contains('touch')"));
-  check('手机：4 个操作键 + 摇杆（重来键已删除）', (await ev("document.querySelectorAll('#touch [data-k]').length")) === 4 && (await ev("!!document.getElementById('stick')")));
+  check('手机：4 个操作键 + 大招键 + 摇杆', (await ev("document.querySelectorAll('#touch [data-k]').length")) === 5 && (await ev("!!document.getElementById('stick')")) && (await ev("!!document.getElementById('btn-ult')")));
   check('手机：按键不遮挡画面', (await ev(`
     (() => {
       const c = document.getElementById('game').getBoundingClientRect();
