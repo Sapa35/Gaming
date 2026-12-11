@@ -974,16 +974,17 @@ function updateBoss(dt) {
     else if (dist < 60) boss.x -= Math.sign(dx) * spd * 0.6 * dt;
     if (boss.cd <= 0) {
       // 按距离与阶段挑选招式
-      const pool = ['shoot'];
-      if (dist > 130) pool.push('charge', 'charge');
-      if (dist < 260) pool.push('slam');
+      // 冲锋不再按距离排除：先僵直蓄力再冲
+      const pool = ['shoot', 'charge'];
+      if (dist < 220) pool.push('slam');
       if (boss.enraged) pool.push('summon', 'charge', 'slam');
       const pick = pool[(bossActIdx++) % pool.length];
       boss.state = pick === 'charge' ? 'chargeWind' : pick;
-      boss.actT = pick === 'charge' ? 0.55 : (pick === 'summon' ? 0.9 : (pick === 'slam' ? 0.75 : 0.25));
+      boss.actT = pick === 'charge' ? 0.60 : (pick === 'summon' ? 0.9 : (pick === 'slam' ? 0.55 : 0.25));
+      if (pick === 'charge') { boss.vx = 0; addShake(3); ring(boss.x, boss.y - 50, 8, 70, '#ff5a6e', 0.5, 3); }
       if (pick === 'shoot') { boss.state = 'idle'; boss.cd = boss.enraged ? 1.05 : 1.7; bossShoot(); }
       else if (pick === 'summon') { addShake(4); ring(boss.x, boss.y - 60, 10, 90, '#ff5a6e', 0.5, 3); }
-      else if (pick === 'slam') { boss.vy = -260; addShake(3); }
+      else if (pick === 'slam') { boss.vy = -430; addShake(5); ring(boss.x, GROUND, 8, 120, '#ffd27a', 0.5, 3); }
     }
   } else if (boss.state === 'chargeWind') {
     boss.cd = 0.05;
