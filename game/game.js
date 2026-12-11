@@ -1281,15 +1281,21 @@ function drawLights() {
 }
 
 function drawRain(dt) {
-  // 雨滴用屏幕坐标，但要跟着镜头走，否则跑远了就没雨
+  // 雨滴用世界坐标：横向铺满整个关卡，跑动时雨会自然从身边掠过
   ctx.save(); ctx.strokeStyle = '#bcd9ff'; ctx.lineWidth = 1;
   for (const d of rain) {
+    const x = d.x - camX;
     ctx.globalAlpha = d.a;
-    const x = d.x;
     ctx.beginPath(); ctx.moveTo(x, d.y); ctx.lineTo(x + d.vx * 0.02, d.y + d.len); ctx.stroke();
     d.x += d.vx * dt; d.y += d.vy * dt;
-    if (d.y > H + 10) Object.assign(d, newDrop(false));
-    if (d.x < -80) d.x = W + 60;
+    if (d.y > H + 10) {
+      Object.assign(d, newDrop(false));
+      d.x = camX + Math.random() * (W + 120) - 60;
+    }
+    if (d.x < camX - 100 || d.x > camX + W + 140) {
+      d.x = camX + Math.random() * (W + 120) - 60;
+      d.y = -10 - Math.random() * 40;
+    }
   }
   ctx.restore();
 }
@@ -1302,7 +1308,7 @@ function drawSteam(dt) {
     if (s.life <= 0) { steam.splice(i, 1); continue; }
     ctx.globalAlpha = Math.max(0, s.life / s.max) * 0.16;
     ctx.fillStyle = '#c9c2d6';
-    ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(s.x - camX, s.y, s.r, 0, Math.PI * 2); ctx.fill();
   }
   ctx.restore();
   if (Math.random() < 0.35) {
