@@ -61,6 +61,12 @@ share/                发给朋友的压缩包
 
 ## 版本变更记录
 
+### v0.104 — Android 双击缩放修复
+- 双击缩放拦截从 canvas 提升到 **document**（Android Chrome 的缩放判定在文档层，挂在 canvas 上拦不住）
+- 新增 `dblclick` 默认行为拦截、多指 `touchstart` 拦截（防双指缩放）
+- 拦截逻辑排除 `button` 元素，保证「跳/斩/移/停/法/全屏」的 click 正常触发
+- CSS：`#stage/#rot/#touch` 设 `touch-action: manipulation`，按键与摇杆保持 `none`（既不缩放也不滚动）
+
 ### v0.103 — 跨平台细节修复
 - **时停金色拖尾改为逐像素着色**：原来依赖 `ctx.filter`（iOS Safari 不支持、部分安卓 WebView 也忽略），改用 HSV 手动着色，三端颜色一致
 - **全屏键仅安卓显示**：iPhone Safari 无元素级 Fullscreen API，按钮直接隐藏；支持能力 + UA 双重判断

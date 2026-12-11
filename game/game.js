@@ -211,11 +211,14 @@ function installZoomGuard() {
   ['gesturestart', 'gesturechange', 'gestureend'].forEach(evName => {
     document.addEventListener(evName, e => e.preventDefault(), { passive: false });
   });
-  // 双击放大：只拦画布上的连续两次轻点，避免影响按钮
+  // 双击放大：整页拦截（按钮区域除外，避免影响点击）
   let lastTap = 0, lastX = 0, lastY = 0;
   const guard = e => {
     const t = e.changedTouches && e.changedTouches[0];
     if (!t) return;
+    // 按钮需要正常的 click，不做拦截
+    const tag = (e.target && e.target.tagName) || '';
+    if (tag === 'BUTTON' || (e.target && e.target.closest && e.target.closest('button'))) return;
     const now = performance.now();
     if (now - lastTap < 320 && Math.abs(t.clientX - lastX) < 28 && Math.abs(t.clientY - lastY) < 28) {
       e.preventDefault();
@@ -224,7 +227,13 @@ function installZoomGuard() {
     }
     lastTap = now; lastX = t.clientX; lastY = t.clientY;
   };
-  canvas.addEventListener('touchend', guard, { passive: false });
+  // Android Chrome 的双击缩放发生在 document 层，必须挂到 document
+  document.addEventListener('touchend', guard, { passive: false });
+  document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
+  // 双指缩放兜底：多指触摸直接拦掉
+  document.addEventListener('touchstart', e => {
+    if (e.touches && e.touches.length > 1) e.preventDefault();
+  }, { passive: false });
   // 兜底：万一已经被放大，轻点两下视口就复位
   if (window.visualViewport) {
     window.visualViewport.addEventListener('resize', () => {
