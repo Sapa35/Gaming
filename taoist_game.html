@@ -1160,9 +1160,9 @@ function updateWaves(dt) {
         if (b.x + b.w > player.x + 40 && b.x < player.x + 520) { host = b; break; }
       }
       if (host) {
-        pack = { x: host.x + host.w / 2, y: GROUND - host.h + host.roof - 12, t: 0 };
+        pack = { x: host.x + host.w / 2, y: GROUND - host.h + host.roof, t: 0 };
       } else {
-        pack = { x: player.x + 180, y: GROUND - 120, t: 0 };
+        pack = { x: player.x + 180, y: GROUND - 60, t: 0 };
       }
     }
   }
@@ -1997,7 +1997,7 @@ function drawOverlay() {
     ctx.fillStyle = '#b9b2c8'; ctx.font = '11px monospace';
     ctx.fillText('但因为你只有一滴血所以并没有什么用', W / 2, by + 52);
     ctx.fillStyle = '#6f6880'; ctx.font = '9px monospace';
-    ctx.fillText(IS_TOUCH ? '点击继续' : '按任意键继续', W / 2, by + 68);
+    ctx.fillText(IS_TOUCH ? '点击继续' : '按任意键继续', W / 2, by + bh + 18);
     ctx.globalAlpha = 1;
     ctx.textAlign = 'left';
   } else if (player.dead) {
@@ -2041,19 +2041,20 @@ function render(dt) {
     const pu = 0.75 + 0.25 * Math.sin(pack.t * 5);
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    const g = ctx.createRadialGradient(pack.x, pack.y, 2, pack.x, pack.y, 34);
+    const gy = pack.y - 8;
+    const g = ctx.createRadialGradient(pack.x, gy, 2, pack.x, gy, 34);
     g.addColorStop(0, `rgba(255,120,140,${0.45 * pu})`);
     g.addColorStop(1, 'rgba(255,80,110,0)');
     ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(pack.x, pack.y, 34, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(pack.x, gy, 34, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
     ctx.save();
-    ctx.translate(pack.x, pack.y + Math.sin(pack.t * 3) * 2);
+    ctx.translate(pack.x, pack.y);        // 底边正好落在屋面上
     ctx.fillStyle = '#f4ece0';
-    ctx.fillRect(-9, -7, 18, 14);
+    ctx.fillRect(-9, -16, 18, 16);
     ctx.fillStyle = '#d81e2c';
-    ctx.fillRect(-2.5, -5, 5, 10);
-    ctx.fillRect(-6, -1.5, 12, 5);
+    ctx.fillRect(-2.5, -14, 5, 12);
+    ctx.fillRect(-6, -10, 12, 5);
     ctx.restore();
   }
   drawBoss();
