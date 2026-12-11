@@ -1000,7 +1000,7 @@ function updateBoss(dt) {
     boss.x += boss.vx * dt;
     boss.x = Math.max(arenaLeft + 60, Math.min(WORLD_W - 60, boss.x));
     puff(boss.x - boss.facing * 14, boss.y - 20, 2, '#ffb0a0', 90, 0.35);
-    if (boss.actT <= 0) { boss.state = 'idle'; boss.cd = boss.enraged ? 0.7 : 1.1; boss.vx = 0; boss.chargeCd = boss.enraged ? 5.2 : 8.0; }
+    if (boss.actT <= 0) { boss.state = 'idle'; boss.cd = boss.enraged ? 0.7 : 1.1; boss.vx = 0; boss.chargeCd = boss.enraged ? 6.5 : 10.0; }
   } else if (boss.state === 'summon') {
     if (boss.actT <= 0.45 && !boss.summoned) {
       boss.summoned = true;
