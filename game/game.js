@@ -1756,7 +1756,7 @@ function drawOverlay() {
       ctx.drawImage(tv, W / 2 - tw / 2, 70, tw, th);
     }
     ctx.font = '12px monospace'; ctx.fillStyle = '#f2eee6';
-    ctx.fillText('一刀未死，漂亮', W / 2, 300);
+    ctx.fillText('giao！', W / 2, 300);
     ctx.fillStyle = '#ffd9a0';
     ctx.fillText(IS_TOUCH ? '点击画面 / 重来按钮' : '按 R 再来一局', W / 2, 326);
     ctx.textAlign = 'left';
