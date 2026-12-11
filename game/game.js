@@ -1880,7 +1880,23 @@ function update(dt) {
     return;
   }
   if (pressed('restart') || (player.dead && pressed('start'))) { startGame(); return; }
-  if (gameState === 'win') { winT += dt; return; }
+  if (gameState === 'win') {
+    winT += dt;
+    // 胜利后：震屏/闪白/镜头推镜正常衰减，否则会一直抖
+    flash = Math.max(0, flash - dt * 3);
+    zoomPunch *= Math.pow(0.02, dt);
+    if (shake.t > 0) { shake.t -= dt; shake.mag *= Math.pow(0.02, dt); }
+    if (shake.t <= 0) shake.mag = 0;
+    // 残余敌人正常退散
+    for (let i = enemies.length - 1; i >= 0; i--) {
+      const e = enemies[i];
+      if (!e.dead) { e.dead = true; e.deathT = 0.62; banishWord(e.x, e.y - e.h / 2); }
+      e.deathT -= dt; e.hitT = Math.max(0, e.hitT - dt);
+      if (e.deathT <= 0) enemies.splice(i, 1);
+    }
+    for (const w of words) w.t += dt;
+    return;
+  }
   if (hitstop > 0) { hitstop -= dt; return; }
 
   flash = Math.max(0, flash - dt * 3);
