@@ -59,6 +59,11 @@
 
   /* ---------------- stage ---------------- */
   #stage { position: fixed; inset: 0; }
+  /* 防双击缩放：整个舞台不再响应双击放大 */
+  #stage, #rot, #touch { touch-action: manipulation; }
+  body.touch .btn, body.touch #stick, body.touch #btn-ult, body.touch #btn-fs {
+    touch-action: none;
+  }
   #rot { position: absolute; inset: 0; display: grid; place-items: center; }
   #rot.rot { transform-origin: 0 0; }
   /* 竖屏时 #rot 由 JS 换成横置像素尺寸并旋转（transform-origin 0 0，不用 dvh/dvw） */
