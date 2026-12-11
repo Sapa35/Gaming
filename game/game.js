@@ -2090,14 +2090,58 @@ function update(dt) {
     zoomPunch *= Math.pow(0.02, dt);
     if (shake.t > 0) { shake.t -= dt; shake.mag *= Math.pow(0.02, dt); }
     if (shake.t <= 0) shake.mag = 0;
-    // 残余敌人正常退散
+    // 残余敌人正常退散（不冻结画面，特效继续播放）
     for (let i = enemies.length - 1; i >= 0; i--) {
       const e = enemies[i];
-      if (!e.dead) { e.dead = true; e.deathT = 0.62; banishWord(e.x, e.y - e.h / 2); }
+      if (!e.dead) {
+        e.dead = true; e.deathT = 0.62; e.hitT = 0.14;
+        banishWord(e.x, e.y - e.h / 2);
+        puff(e.x, e.y - e.h / 2, 14, '#ffd9a0', 220, 0.5);
+        charm(e.x, e.y - e.h / 2, 3, 90, 130);
+        ring(e.x, e.y - e.h / 2, 4, 40, '#ffe0b0', 0.35, 2);
+      }
       e.deathT -= dt; e.hitT = Math.max(0, e.hitT - dt);
+      if (e.hitT <= 0) { e.x += e.vx * dt; e.vx *= Math.pow(0.02, dt); }
       if (e.deathT <= 0) enemies.splice(i, 1);
     }
-    for (const w of words) w.t += dt;
+    // 粒子 / 符纸 / 光环 / 刀光 / 残影 继续演算
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.life -= dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+    for (let i = charms.length - 1; i >= 0; i--) {
+      const c = charms[i];
+      c.life -= dt; c.vy += 260 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.rot += c.vr * dt;
+      if (c.life <= 0) charms.splice(i, 1);
+    }
+    for (let i = words.length - 1; i >= 0; i--) {
+      words[i].t += dt;
+      if (words[i].t >= words[i].life) words.splice(i, 1);
+    }
+    for (let i = rings.length - 1; i >= 0; i--) {
+      rings[i].life -= dt;
+      if (rings[i].life <= 0) rings.splice(i, 1);
+    }
+    for (let i = slashes.length - 1; i >= 0; i--) {
+      const sl = slashes[i];
+      if (sl.delay > 0) { sl.delay -= dt; continue; }
+      sl.t += dt;
+      if (sl.t >= sl.dur) slashes.splice(i, 1);
+    }
+    for (let i = ghosts.length - 1; i >= 0; i--) {
+      ghosts[i].t += dt;
+      if (ghosts[i].t >= ghosts[i].life) ghosts.splice(i, 1);
+    }
+    for (let i = bagua.length - 1; i >= 0; i--) {
+      bagua[i].t += dt;
+      if (bagua[i].t >= bagua[i].life) bagua.splice(i, 1);
+    }
+    for (let i = auras.length - 1; i >= 0; i--) {
+      auras[i].t += dt;
+      if (auras[i].t >= auras[i].life) auras.splice(i, 1);
+    }
+    updateCamera(dt);
     return;
   }
   if (hitstop > 0) { hitstop -= dt; return; }
