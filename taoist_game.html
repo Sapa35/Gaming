@@ -970,14 +970,16 @@ function updateBoss(dt) {
   if (boss.state === 'idle') {
     boss.cd = Math.max(0, boss.cd - dt);
     const spd = boss.enraged ? 92 : 58;
-    if (dist > 96) boss.x += Math.sign(dx) * spd * dt;
+    if (dist > 96 && dist < 380) boss.x += Math.sign(dx) * spd * dt;
     else if (dist < 60) boss.x -= Math.sign(dx) * spd * 0.6 * dt;
     if (boss.cd <= 0) {
       // 按距离与阶段挑选招式
-      // 冲锋不再按距离排除：先僵直蓄力再冲
-      const pool = ['shoot', 'shoot', 'charge'];
-      if (dist < 220) pool.push('slam');
-      if (boss.enraged) pool.push('summon', 'charge', 'slam');
+      // 远距离一定冲锋（把距离拉回来），近距离用弹幕/砸地
+      let pool;
+      if (dist > 260) pool = ['charge', 'charge', 'shoot'];
+      else if (dist > 96) pool = ['charge', 'shoot', 'slam'];
+      else pool = ['shoot', 'shoot', 'slam'];
+      if (boss.enraged) pool.push('summon');
       const pick = pool[(bossActIdx++) % pool.length];
       boss.state = pick === 'charge' ? 'chargeWind' : pick;
       boss.actT = pick === 'charge' ? 0.60 : (pick === 'summon' ? 0.9 : (pick === 'slam' ? 0.55 : 0.25));
@@ -988,10 +990,10 @@ function updateBoss(dt) {
     }
   } else if (boss.state === 'chargeWind') {
     boss.cd = 0.05;
-    if (boss.actT <= 0) { boss.state = 'charging'; boss.actT = 0.5; boss.vx = boss.facing * 560; sfx('slash'); addShake(5); }
+    if (boss.actT <= 0) { boss.state = 'charging'; boss.actT = 0.78; boss.vx = boss.facing * 620; sfx('slash'); addShake(5); }
   } else if (boss.state === 'charging') {
     boss.x += boss.vx * dt;
-    boss.x = Math.max(3380, Math.min(WORLD_W - 60, boss.x));
+    boss.x = Math.max(3300, Math.min(WORLD_W - 60, boss.x));
     puff(boss.x - boss.facing * 14, boss.y - 20, 2, '#ffb0a0', 90, 0.35);
     if (boss.actT <= 0) { boss.state = 'idle'; boss.cd = boss.enraged ? 0.7 : 1.1; boss.vx = 0; }
   } else if (boss.state === 'summon') {
@@ -1029,7 +1031,7 @@ function updateBoss(dt) {
     }
   }
 
-  boss.x = Math.max(3380, Math.min(WORLD_W - 60, boss.x));
+  boss.x = Math.max(3300, Math.min(WORLD_W - 60, boss.x));
   if (boss.y > GROUND) boss.y = GROUND;
 }
 
