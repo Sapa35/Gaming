@@ -1729,7 +1729,7 @@ function drawHUD() {
     ctx.font = 'bold 7px monospace';
     ctx.fillText('法天象地', x, y - 5);
     ctx.restore();
-  } else if (ultReady) {
+  } else if (ultReady && !IS_TOUCH) {   // 手机端有按钮，不再显示文字提示
     ctx.save();
     ctx.fillStyle = 'rgba(255,214,130,0.9)';
     ctx.font = 'bold 10px monospace';
