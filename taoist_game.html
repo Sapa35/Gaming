@@ -1147,7 +1147,7 @@ function updateUlt(dt) {
 
 function updateTimeStop(dt) {
   if (pressed('stop') && !ts.active && ts.cd <= 0 && !player.dead && gameState === 'play') {
-    ts.active = true; ts.t = ts.max; ts.ring = 0;
+    ts.active = true; ts.t = ts.max * (ult.active ? 4 / 3 : 1); ts.ring = 0;
     ring(player.x, player.y - 26, 6, 120, '#cfe6ff', 0.55, 3);
     addShake(3); sfx('stop');
   }
@@ -2104,7 +2104,7 @@ function update(dt) {
   if (shake.t > 0) { shake.t -= dt; shake.mag *= Math.pow(0.02, dt); }
 
   updateTimeStop(dt);
-  const worldDt = dt * (ts.active ? 0.22 : 1);
+  const worldDt = dt * (ts.active ? (ult.active ? 0 : 0.22) : 1);
 
   updatePlayer(dt);
   updateUlt(dt);
@@ -2193,7 +2193,7 @@ const DBG = {
   shootAt: (x, y, vx, vy) => projectiles.push({ x, y, vx, vy, r: 3, life: 3, col: '#8ef4ff', own: 'enemy' }),
   attackNow: () => { if (!player.dead) startAttack(); },
   jumpNow: () => tryJump(),
-  stopNow: () => { ts.active = true; ts.t = ts.max; ts.cd = 0; ts.ring = 0; },
+  stopNow: () => { ts.active = true; ts.t = ts.max * (ult.active ? 4 / 3 : 1); ts.cd = 0; ts.ring = 0; },
   step: (sec) => { const dt = 1 / 60; for (let i = 0; i < Math.round(sec * 60); i++) update(dt); render(1 / 60); }
 };
 window.DBG = DBG;
