@@ -1703,8 +1703,8 @@ function drawAura(au) {
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   ctx.globalAlpha = a;
-  for (let n = 0; n < 3; n++) {
-    const rr = 22 + n * 9;
+  for (let n = 0; n < 1; n++) {
+    const rr = 30;
     const rot = au.t * (5 + n * 1.6) * au.spin;
     ctx.save();
     ctx.translate(cx, cy);
@@ -1723,7 +1723,7 @@ function drawAura(au) {
       ctx.stroke();
     }
     // 三爻短线
-    if (n === 2) {
+    if (n === 0) {
       for (let i = 0; i < 8; i++) {
         const ang = i * Math.PI / 4;
         const bars = BAGUA_BARS[i];
