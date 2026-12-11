@@ -359,18 +359,60 @@ function tryJump() {
 }
 
 function tryRoll() {
-  if (player.dead || player.rollCd > 0) return;          // 空中也可翻滚
-  if (player.state === 'attack' || player.state === 'roll') return;
-  player.state = 'roll';
-  player.rollT = 0.32;
-  player.rollCd = 0.55;
-  player.iframes = Math.max(player.iframes, 0.34);   // 翻滚期间短暂无敌
-  player.vx = player.facing * 430;
-  player.lean = 0.22 * player.facing;
-  player.squash = 0.86;
-  dust(player.x, player.y, 7);
-  ring(player.x, player.y - 16, 6, 34, '#8ef4ff', 0.28, 2);
+  // 移形换影：瞬移到前方约三个身位
+  if (player.dead || player.blinkCd > 0) return;
+  if (player.state === 'attack') return;
+  const dist = 108;
+  const fromX = player.x, fromY = player.y;
+  const dir = player.facing;
+  const toX = Math.max(24, Math.min(WORLD_W - 24, fromX + dir * dist));
+
+  // 起点：残影炸开
+  for (let i = 0; i < 6; i++) {
+    ghosts.push({
+      x: fromX - dir * i * 4, y: fromY, facing: dir,
+      t: 0, life: 0.28 + i * 0.02, hue: 190 + i * 12, ts: false
+    });
+  }
+  puff(fromX, fromY - 26, 10, '#9ef0ff', 130, 0.45);
+  ring(fromX, fromY - 28, 4, 34, '#9ef0ff', 0.32, 2);
+
+  // 瞬移
+  player.x = toX;
+  player.iframes = Math.max(player.iframes, 0.22);
+  player.blinkCd = 0.75;
+  player.squash = 1.06;
+
+  // 终点：符阵 + 残影
+  for (let i = 1; i <= 5; i++) {
+    ghosts.push({
+      x: toX - dir * i * 3, y: fromY, facing: dir,
+      t: 0, life: 0.22 + i * 0.01, hue: 280 - i * 10, ts: false
+    });
+  }
+  bagua.push({ x: toX, y: fromY - 2, t: 0, life: 0.55, spin: dir });
+  ring(toX, fromY - 30, 6, 52, '#c9a6ff', 0.4, 3);
+  puff(toX, fromY - 24, 12, '#c9a6ff', 150, 0.5);
+  addShake(3);
   sfx('jump');
+}
+
+function tryJump() {
+  if (player.dead || player.jumps <= 0) return;
+  const first = player.jumps === 2;
+  player.vy = first ? -440 : -405;
+  player.jumps--;
+  player.onGround = false;
+  player.squash = first ? 1.22 : 1.14;
+  if (!first) {
+    // second jump: a cyber bagua array blooms under the feet
+    bagua.push({ x: player.x, y: player.y - 2, t: 0, life: 0.8, spin: player.facing });
+    ring(player.x, player.y - 4, 3, 42, '#8ef4ff', 0.4, 2);
+    puff(player.x, player.y - 6, 10, '#9ef0ff', 80, 0.55, -60);
+    sfx('dbljump');
+  } else sfx('jump');
+  dust(player.x, player.y, 4);
+  player.state = 'air';
 }
 
 function hurtPlayer(from) {
@@ -406,17 +448,14 @@ function updatePlayer(dt) {
   player.iframes = Math.max(0, player.iframes - dt);
   player.attackT = Math.max(0, player.attackT - dt);
   player.rollCd = Math.max(0, player.rollCd - dt);
+  player.blinkCd = Math.max(0, (player.blinkCd || 0) - dt);
   player.animT += dt;
   player.squash += (1 - player.squash) * Math.min(1, dt * 12);
   const targetLean = player.state === 'attack' ? 0.14 * player.facing
     : (Math.abs(player.vx) > 40 && player.onGround ? 0.10 * player.facing : 0);
   player.lean += (targetLean - player.lean) * Math.min(1, dt * 10);
 
-  if (player.state === 'roll') {
-    player.rollT -= dt;
-    player.vx *= Math.pow(0.06, dt);
-    if (player.rollT <= 0) { player.state = player.onGround ? 'idle' : 'air'; }
-  } else if (player.state === 'attack') {
+  if (player.state === 'attack') {
     player.vx *= Math.pow(0.02, dt);
     if (player.attackT <= 0) player.state = 'idle';
   } else {
@@ -1603,10 +1642,10 @@ function drawOverlay() {
     ctx.font = '11px monospace'; ctx.fillStyle = '#8fe9ff';
     if (IS_TOUCH) {
       ctx.fillText('左下摇杆 移动          右下「跳」跳跃（可二段跳）', W / 2, 154);
-      ctx.fillText('「斩」攻击（可弹反）   「翻」翻滚   「停」时停   「法」大招', W / 2, 172);
+      ctx.fillText('「斩」攻击（可弹反）   「移」移形换影   「停」时停   「法」大招', W / 2, 172);
     } else {
       ctx.fillText('移动 ← → / A D      跳跃 K（二段跳）', W / 2, 154);
-      ctx.fillText('攻击 J（可弹反子弹）      翻滚 L      时停 空格', W / 2, 172);
+      ctx.fillText('攻击 J（可弹反子弹）      移形换影 L      时停 空格', W / 2, 172);
     }
     ctx.fillStyle = '#ffd9a0';
     ctx.font = '10px monospace';
