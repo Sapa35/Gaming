@@ -945,7 +945,7 @@ function spawnBoss() {
   boss.alive = true; boss.dead = false;
   boss.x = BOSS_X; boss.y = GROUND; boss.hp = boss.maxHp;
   arenaLeft = Math.max(0, boss.x - 520);
-  boss.t = 0; boss.cd = 1.4; boss.state = 'idle'; boss.actT = 0; boss.y = GROUND; boss.vy = 0; boss.summoned = false; bossQueue.length = 0; boss.chargeCd = 4; boss.enraged = false; boss.phase = 0;
+  boss.t = 0; boss.cd = 1.4; boss.state = 'idle'; boss.actT = 0; boss.y = GROUND; boss.vy = 0; boss.summoned = false; bossQueue.length = 0; boss.chargeCd = 6; boss.enraged = false; boss.phase = 0;
   addShake(9); flash = 0.55;
   ring(boss.x, boss.y - 50, 20, 300, '#ff5a6e', 0.7, 4);
   sfx('banish');
@@ -979,10 +979,10 @@ function updateBoss(dt) {
     if (boss.cd <= 0) {
       // 按距离与阶段挑选招式
       // 远距离一定冲锋；贴身时也会周期性冲锋（chargeCd 归零就强制）
+      // 冲锋只在冷却归零时出现（一次冷却一次冲），其余时间用弹幕/砸地
       let pool;
       if (boss.chargeCd <= 0) pool = ['charge'];
-      else if (dist > 260) pool = ['charge', 'charge', 'shoot'];
-      else if (dist > 96) pool = ['charge', 'shoot', 'slam'];
+      else if (dist > 200) pool = ['shoot', 'shoot', 'slam'];
       else pool = ['shoot', 'shoot', 'slam'];
       if (boss.enraged) pool.push('summon');
       const pick = pool[(bossActIdx++) % pool.length];
@@ -1000,7 +1000,7 @@ function updateBoss(dt) {
     boss.x += boss.vx * dt;
     boss.x = Math.max(arenaLeft + 60, Math.min(WORLD_W - 60, boss.x));
     puff(boss.x - boss.facing * 14, boss.y - 20, 2, '#ffb0a0', 90, 0.35);
-    if (boss.actT <= 0) { boss.state = 'idle'; boss.cd = boss.enraged ? 0.7 : 1.1; boss.vx = 0; boss.chargeCd = boss.enraged ? 3.2 : 5.0; }
+    if (boss.actT <= 0) { boss.state = 'idle'; boss.cd = boss.enraged ? 0.7 : 1.1; boss.vx = 0; boss.chargeCd = boss.enraged ? 5.2 : 8.0; }
   } else if (boss.state === 'summon') {
     if (boss.actT <= 0.45 && !boss.summoned) {
       boss.summoned = true;
