@@ -149,17 +149,6 @@
   body.touch #btn-roll   { right: 4px;  bottom: 92px; width: 62px; height: 62px; }
   body.touch #btn-stop   { right: 80px; bottom: 86px; width: 50px; height: 50px; }
 
-  /* restart button (only while dead / win) */
-  #restart { display: none; }
-  body.touch.can-restart #restart {
-    display: grid; place-items: center;
-    position: absolute; left: 50%; bottom: 22%; transform: translateX(-50%);
-    width: 124px; height: 54px; border-radius: 27px;
-    --lbl: var(--lbl-restart); --ink: #fff2f4;
-    --ring: rgba(255, 150, 170, .9); --glow: rgba(255, 90, 120, .45);
-    pointer-events: auto; z-index: 6;
-  }
-  body.touch.can-restart #restart.on { transform: translateX(-50%) scale(.95); }
 </style>
 </head>
 <body>
@@ -175,7 +164,6 @@
     <button id="btn-attack" class="btn" data-k="attack" aria-label="攻击"></button>
     <button id="btn-jump" class="btn" data-k="jump" aria-label="跳跃"></button>
   </div>
-  <button id="restart" class="btn" data-k="restart" aria-label="重来"></button>
 </div>
 </div>
 </div>
@@ -199,6 +187,9 @@ const LEVEL_BG = ['bg_a', 'bg_b', 'bg_c'];   // 640 宽背景板，循环平铺
 const GRAV = 1500, MAXFALL = 700;
 
 const canvas = document.getElementById('game');
+canvas.addEventListener('pointerdown', () => {   // 手机：点击画面重来
+  if (player.dead || gameState === 'win') startGame();
+});
 const ctx = canvas.getContext('2d');
 ctx.imageSmoothingEnabled = false;
 canvas.width = W; canvas.height = H;
@@ -1722,7 +1713,7 @@ function drawOverlay() {
       ctx.drawImage(td, W / 2 - dw / 2, 168 - dh / 2, dw, dh);
     }
     ctx.fillStyle = '#f2eee6'; ctx.font = '10px monospace';
-    ctx.fillText(IS_TOUCH ? '点击画面或红色按钮重来' : '按 R 或 Enter 重来', W / 2, 238);
+    ctx.fillText(IS_TOUCH ? '点击画面重来' : '按 R 或 Enter 重来', W / 2, 238);
     ctx.textAlign = 'left';
   }
 }
@@ -1944,8 +1935,7 @@ function render(dt) {
   ctx.restore();
   drawHUD();
   drawOverlay();
-  document.body.classList.toggle('can-restart',
-    IS_TOUCH && gameState !== 'title' && (player.dead || gameState === 'win'));
+
 }
 
 /* ------------------------------------------------------------------ loop */

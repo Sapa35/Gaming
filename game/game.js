@@ -15,6 +15,9 @@ const LEVEL_BG = ['bg_a', 'bg_b', 'bg_c'];   // 640 宽背景板，循环平铺
 const GRAV = 1500, MAXFALL = 700;
 
 const canvas = document.getElementById('game');
+canvas.addEventListener('pointerdown', () => {   // 手机：点击画面重来
+  if (player.dead || gameState === 'win') startGame();
+});
 const ctx = canvas.getContext('2d');
 ctx.imageSmoothingEnabled = false;
 canvas.width = W; canvas.height = H;
@@ -1538,7 +1541,7 @@ function drawOverlay() {
       ctx.drawImage(td, W / 2 - dw / 2, 168 - dh / 2, dw, dh);
     }
     ctx.fillStyle = '#f2eee6'; ctx.font = '10px monospace';
-    ctx.fillText(IS_TOUCH ? '点击画面或红色按钮重来' : '按 R 或 Enter 重来', W / 2, 238);
+    ctx.fillText(IS_TOUCH ? '点击画面重来' : '按 R 或 Enter 重来', W / 2, 238);
     ctx.textAlign = 'left';
   }
 }
@@ -1760,8 +1763,7 @@ function render(dt) {
   ctx.restore();
   drawHUD();
   drawOverlay();
-  document.body.classList.toggle('can-restart',
-    IS_TOUCH && gameState !== 'title' && (player.dead || gameState === 'win'));
+
 }
 
 /* ------------------------------------------------------------------ loop */

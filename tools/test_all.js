@@ -94,7 +94,7 @@ function check(name, ok, detail) {
   check('手机：资源加载完成', await waitReady());
 
   check('手机：进入触屏模式', await ev("document.body.classList.contains('touch')"));
-  check('手机：4 个操作键 + 1 个重来键 + 摇杆', (await ev("document.querySelectorAll('#touch [data-k]').length")) === 5 && (await ev("!!document.getElementById('stick')")));
+  check('手机：4 个操作键 + 摇杆（重来键已删除）', (await ev("document.querySelectorAll('#touch [data-k]').length")) === 4 && (await ev("!!document.getElementById('stick')")));
   check('手机：按键不遮挡画面', (await ev(`
     (() => {
       const c = document.getElementById('game').getBoundingClientRect();
@@ -120,14 +120,13 @@ function check(name, ok, detail) {
   check('手机：摇杆右推可移动', (await ev('DBG.state().x')) > x0);
 
   await ev('player.iframes=0; DBG.hurt(); DBG.step(0.1)');
-  check('手机：死亡后出现重来按钮',
-    (await ev("getComputedStyle(document.getElementById('restart')).display")) === 'grid');
+  check('手机：重来按钮已移除', (await ev("!document.getElementById('restart')")));
   await shot('71_mobile_dead');
 
-  await ev("document.getElementById('restart').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}))");
+  await ev("document.getElementById('game').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}))");
   await ev('DBG.step(0.1)');
   const st = await ev('DBG.state()');
-  check('手机：点「重来」重开', st.hp === 1 && st.gameState === 'play' && st.x === 96);
+  check('手机：点画面重开', st.hp === 1 && st.gameState === 'play' && st.x === 96);
 
   check('全程无 JS 报错', (await ev('JSON.stringify(DBG.errors)')) === '[]');
   await shot('72_mobile');

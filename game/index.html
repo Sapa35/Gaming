@@ -149,17 +149,6 @@
   body.touch #btn-roll   { right: 4px;  bottom: 92px; width: 62px; height: 62px; }
   body.touch #btn-stop   { right: 80px; bottom: 86px; width: 50px; height: 50px; }
 
-  /* restart button (only while dead / win) */
-  #restart { display: none; }
-  body.touch.can-restart #restart {
-    display: grid; place-items: center;
-    position: absolute; left: 50%; bottom: 22%; transform: translateX(-50%);
-    width: 124px; height: 54px; border-radius: 27px;
-    --lbl: var(--lbl-restart); --ink: #fff2f4;
-    --ring: rgba(255, 150, 170, .9); --glow: rgba(255, 90, 120, .45);
-    pointer-events: auto; z-index: 6;
-  }
-  body.touch.can-restart #restart.on { transform: translateX(-50%) scale(.95); }
 </style>
 </head>
 <body>
@@ -175,7 +164,6 @@
     <button id="btn-attack" class="btn" data-k="attack" aria-label="攻击"></button>
     <button id="btn-jump" class="btn" data-k="jump" aria-label="跳跃"></button>
   </div>
-  <button id="restart" class="btn" data-k="restart" aria-label="重来"></button>
 </div>
 </div>
 </div>
