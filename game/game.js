@@ -1281,10 +1281,13 @@ function drawLights() {
 }
 
 function drawRain(dt) {
+  // 雨滴用屏幕坐标，但要跟着镜头走，否则跑远了就没雨
+  const ox = Math.round(camX);
   ctx.save(); ctx.strokeStyle = '#bcd9ff'; ctx.lineWidth = 1;
   for (const d of rain) {
     ctx.globalAlpha = d.a;
-    ctx.beginPath(); ctx.moveTo(d.x, d.y); ctx.lineTo(d.x + d.vx * 0.02, d.y + d.len); ctx.stroke();
+    const x = d.x + ox;
+    ctx.beginPath(); ctx.moveTo(x, d.y); ctx.lineTo(x + d.vx * 0.02, d.y + d.len); ctx.stroke();
     d.x += d.vx * dt; d.y += d.vy * dt;
     if (d.y > H + 10) Object.assign(d, newDrop(false));
     if (d.x < -80) d.x = W + 60;
