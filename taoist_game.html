@@ -1800,8 +1800,13 @@ function drawOverlay() {
     ctx.fillStyle = '#f2eee6'; ctx.font = 'bold 26px monospace';
     ctx.fillText('道 士 - 零', W / 2, 108);
     ctx.font = '11px monospace'; ctx.fillStyle = '#8fe9ff';
-    ctx.fillText('移动 ← → / A D      跳跃 K（二段跳）', W / 2, 154);
-    ctx.fillText('攻击 J（可弹反子弹）      翻滚 L      时停 空格', W / 2, 172);
+    if (IS_TOUCH) {
+      ctx.fillText('左下摇杆 移动          右下「跳」跳跃（可二段跳）', W / 2, 154);
+      ctx.fillText('「斩」攻击（可弹反）   「翻」翻滚   「停」时停   「法」大招', W / 2, 172);
+    } else {
+      ctx.fillText('移动 ← → / A D      跳跃 K（二段跳）', W / 2, 154);
+      ctx.fillText('攻击 J（可弹反子弹）      翻滚 L      时停 空格', W / 2, 172);
+    }
     ctx.fillStyle = '#ffd9a0';
     ctx.font = '10px monospace';
     ctx.fillText('（退散 10 个敌人试试）', W / 2, 196);
