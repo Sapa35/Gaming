@@ -1949,6 +1949,13 @@ function drawHUD() {
 }
 
 function drawOverlay() {
+  if (IS_TOUCH) {
+    const hide = gameState === 'win';
+    const t = document.getElementById('touch');
+    const u = document.getElementById('btn-ult');
+    if (t) t.style.display = hide ? 'none' : '';
+    if (u) u.style.display = hide ? 'none' : '';
+  }
   if (gameState === 'title') {
     ctx.fillStyle = 'rgba(8,6,14,0.74)'; ctx.fillRect(0, 0, W, H);
     ctx.textAlign = 'center';
