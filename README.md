@@ -61,6 +61,12 @@ share/                发给朋友的压缩包
 
 ## 版本变更记录
 
+### v0.102 — 全屏与缩放修复
+- 全屏键改为**切换**（进入/退出），图标随状态在 ⛶ / ⤡ 之间切换，监听 `fullscreenchange` 重排
+- 移除 Android 按键的 CSS 双重缩小（`transform: scale` 与 `min(206px,46vh)` 叠加，导致全屏后按键过小），缩放系数改为 `0.56 × 视口高`
+- 新增**缩放守卫**：拦截 Safari `gesturestart/change`、画布上的双击放大，`html,body` 加 `touch-action: manipulation`
+- 说明：iPhone Safari 不支持元素级 Fullscreen API，iOS 的误放大问题靠缩放守卫 + 添加到主屏幕解决
+
 ### v0.101 — Android 视口适配（接缝式平台层）
 - 新增 Platform 平台层：measure()（怎么量可用像素）与 compactUI()（按键是否缩放）两个接缝，主流程只有一份
 - **iOS 路径未改动**：仍走原有 Math.min(stage, documentElement) 逻辑；新增 17 项 Android 布局测试，其中 4 项断言 iOS 行为不变
