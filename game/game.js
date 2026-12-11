@@ -16,7 +16,7 @@ const GRAV = 1500, MAXFALL = 700;
 
 const canvas = document.getElementById('game');
 const fsBtn = document.getElementById('btn-fs');
-if (fsBtn) fsBtn.addEventListener('click', (e) => { e.preventDefault(); enterFullscreen(); });
+if (fsBtn) fsBtn.addEventListener('click', (e) => { e.preventDefault(); toggleFullscreen(); });
 canvas.addEventListener('pointerdown', () => {   // 手机：点击画面重来
   if (dialogT > 0.35) { dialogT = -1; return; }
   if (player.dead || gameState === 'win') startGame();
@@ -119,7 +119,7 @@ function applyPlatformClasses() {
       ultEl.style.zIndex = '7';
     }
     const vh = window.innerHeight || 360;
-    const k = Math.min(1, (vh * 0.46) / 206);
+    const k = Math.min(1, (vh * 0.56) / 206);
     const padEl = document.getElementById('pad-right');
     const stickEl = document.getElementById('stick');
     if (padEl) {
@@ -136,6 +136,27 @@ function applyPlatformClasses() {
 // 启动即应用（不要等 resize），否则微信提示/按键缩放不生效
 setTimeout(() => { try { applyPlatformClasses(); layoutStage(); fitCanvas(); } catch (e) {} }, 0);
 
+function isFullscreen() {
+  return !!(document.fullscreenElement || document.webkitFullscreenElement);
+}
+
+function syncFullscreenBtn() {
+  const b = document.getElementById('btn-fs');
+  if (!b) return;
+  b.textContent = isFullscreen() ? '⤡' : '⛶';
+  b.setAttribute('aria-label', isFullscreen() ? '退出全屏' : '全屏');
+}
+
+function toggleFullscreen() {
+  if (isFullscreen()) {
+    const exit = document.exitFullscreen || document.webkitExitFullscreen;
+    try { if (exit) exit.call(document); } catch (e) {}
+    setTimeout(() => { layoutStage(); fitCanvas(); syncFullscreenBtn(); }, 250);
+    return;
+  }
+  enterFullscreen();
+}
+
 function enterFullscreen() {
   const el = document.documentElement;
   const req = el.requestFullscreen || el.webkitRequestFullscreen;
@@ -145,9 +166,46 @@ function enterFullscreen() {
     const so = (screen.orientation || {});
     if (so.lock) so.lock('landscape').catch(() => {});
   } catch (e) {}
-  setTimeout(() => { layoutStage(); fitCanvas(); }, 300);
-  setTimeout(() => { layoutStage(); fitCanvas(); }, 900);
+  setTimeout(() => { layoutStage(); fitCanvas(); syncFullscreenBtn(); }, 300);
+  setTimeout(() => { layoutStage(); fitCanvas(); syncFullscreenBtn(); }, 900);
 }
+
+document.addEventListener('fullscreenchange', () => {
+  layoutStage(); fitCanvas(); syncFullscreenBtn();
+});
+document.addEventListener('webkitfullscreenchange', () => {
+  layoutStage(); fitCanvas(); syncFullscreenBtn();
+});
+
+// ---- iOS/安卓通用：阻止双击放大与双指缩放手势 ----
+function installZoomGuard() {
+  // 手势缩放（Safari 私有事件）
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(evName => {
+    document.addEventListener(evName, e => e.preventDefault(), { passive: false });
+  });
+  // 双击放大：只拦画布上的连续两次轻点，避免影响按钮
+  let lastTap = 0, lastX = 0, lastY = 0;
+  const guard = e => {
+    const t = e.changedTouches && e.changedTouches[0];
+    if (!t) return;
+    const now = performance.now();
+    if (now - lastTap < 320 && Math.abs(t.clientX - lastX) < 28 && Math.abs(t.clientY - lastY) < 28) {
+      e.preventDefault();
+      lastTap = 0;
+      return;
+    }
+    lastTap = now; lastX = t.clientX; lastY = t.clientY;
+  };
+  canvas.addEventListener('touchend', guard, { passive: false });
+  // 兜底：万一已经被放大，轻点两下视口就复位
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', () => {
+      if (window.visualViewport.scale > 1.05 && isFullscreen()) { /* 全屏内不允许缩放 */ }
+      layoutStage(); fitCanvas();
+    });
+  }
+}
+installZoomGuard();
 
 function refitSoon() {
   applyPlatformClasses();

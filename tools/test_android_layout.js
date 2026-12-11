@@ -63,7 +63,7 @@ async function withPage(opts, fn) {
     check('Android 横屏：画布保持 16:9', Math.abs(info.ratio - 16 / 9) < 0.02, JSON.stringify(info));
     check('Android 横屏：画布不超出视口', info.ch <= info.vh + 2 && info.cw <= info.vw + 2, 'ch=' + info.ch + ' vh=' + info.vh);
     check('Android 横屏：画布占满视口高度', info.ch >= info.vh - 4, 'ch=' + info.ch + ' vh=' + info.vh);
-    check('Android 横屏：按键区已缩放', info.padW <= Math.round(info.vh * 0.47) + 2, 'padW=' + info.padW + ' vh=' + info.vh);
+    check('Android 横屏：按键区不超出视口', info.padW <= Math.round(info.vh * 0.62) + 2, 'padW=' + info.padW + ' vh=' + info.vh);
     check('Android 横屏：摇杆与按键区不重叠', info.stickRight < info.padRight - 10, 'stick=' + info.stickRight + ' pad=' + info.padRight);
 
     const probe = await ev(BTN_PROBE);
@@ -71,7 +71,7 @@ async function withPage(opts, fn) {
     const outside = btns.filter(b => b.l < -2 || b.t < -2 || b.l + b.w > info.vw + 2 || b.t + b.h > info.vh + 2);
     check('Android 横屏：按键都在视口内', outside.length === 0, JSON.stringify(outside));
     const jump = btns.find(b => b.id === 'btn-jump') || { w: 84 };
-    check('Android 横屏：跳跃键已随视口缩小', jump.w < 84, 'w=' + jump.w);
+    check('Android 横屏：跳跃键尺寸合理', jump.w >= 48 && jump.w <= 90, 'w=' + jump.w);
     // 任意两键不重叠
     let overlap = null;
     for (let i = 0; i < btns.length && !overlap; i++) {

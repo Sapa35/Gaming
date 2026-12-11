@@ -38,6 +38,8 @@
 <link rel="apple-touch-startup-image" href="splash/apple-splash-1334-750.png" media="(device-width: 667px) and (device-height: 375px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)">
 <style>
   html, body {
+    touch-action: manipulation;
+    -webkit-text-size-adjust: 100%;
     margin: 0; height: 100%; background: #07050c; overflow: hidden;
     display: grid; place-items: center; font-family: monospace;
     touch-action: none; -webkit-user-select: none; user-select: none;
@@ -93,19 +95,6 @@
     max-width: 78vw;
   }
   body.wxhint #wxhint { display: block; }
-
-  /* ---------------- Android：小屏横屏时按键按视口缩放 ---------------- */
-  body.touch.android #pad-right {
-    width: min(206px, 46vh); height: min(206px, 46vh);
-  }
-  body.touch.android #stick {
-    width: min(96px, 22vh); height: min(96px, 22vh);
-    margin-left: min(34px, 7vh);
-  }
-  body.touch.android #knob {
-    width: min(48px, 11vh); height: min(48px, 11vh);
-    margin: calc(min(48px, 11vh) / -2) 0 0 calc(min(48px, 11vh) / -2);
-  }
 
   /* ---------------- touch controls ---------------- */
   :root {
