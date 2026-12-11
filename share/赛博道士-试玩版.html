@@ -1693,7 +1693,7 @@ function drawHUD() {
   ctx.fillRect(bx, by, bw * Math.max(0, Math.min(1, ratio)), bh);
   ctx.strokeStyle = '#4a4460'; ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
   ctx.fillStyle = ts.active ? '#bfe9ff' : '#6f6880';
-  ctx.fillText(ts.active ? '时停中' : (ts.cd > 0 ? '充能…' : '时停 空格'), bx + bw + 6, by + 6);
+  ctx.fillText(ts.active ? '时停中' : (ts.cd > 0 ? '充能…' : (IS_TOUCH ? '' : '时停 空格')), bx + bw + 6, by + 6);
 
   ctx.textAlign = 'right';
   ctx.fillStyle = '#ffd9a0';
