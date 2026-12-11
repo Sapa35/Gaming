@@ -11,7 +11,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 GAME = os.path.join(ROOT, "game")
 ASSETS = os.path.join(GAME, "assets")
 
-HERO = {"idle": 4, "run": 6, "attack": 5, "block": 3, "jump": 4}
+HERO = {"idle": 4, "run": 6, "attack": 5, "block": 3, "jump": 6}
 BOTS = {"idle": 4, "walk": 4, "attack": 4, "guard": 3, "jump": 3}
 TYPES = ["reaper", "brute", "sniper", "drone"]
 

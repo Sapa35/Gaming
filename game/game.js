@@ -267,7 +267,7 @@ window.addEventListener('pointerdown', () => {
 if (window.visualViewport) window.visualViewport.addEventListener('resize', refitSoon);
 
 /* ------------------------------------------------------------------ assets */
-const HERO_ANIMS = { idle: 4, run: 6, attack: 5, block: 3, jump: 4 };
+const HERO_ANIMS = { idle: 4, run: 6, attack: 5, block: 3, jump: 6 };
 const BOT_ANIMS = { idle: 4, walk: 4, attack: 4, guard: 3, jump: 3 };
 const BOT_TYPES = ['reaper', 'brute', 'sniper', 'drone'];
 
@@ -557,7 +557,8 @@ const player = {
   facing: 1, onGround: true, jumps: 2, hp: 1, maxHp: 1,
   state: 'idle', animT: 0, iframes: 0, blink: false,
   attackT: 0, hitSet: null, dead: false, rollT: 0, rollCd: 0,
-  squash: 1, lean: 0, runPhase: 0, dustT: 0
+  squash: 1, lean: 0, runPhase: 0, dustT: 0,
+  landT: 0, tuckT: 0, airTrailT: 0      // 落地缓冲计时 / 二段跳团身计时 / 空中残影节流
 };
 const ts = { active: false, t: 0, cd: 0, max: 3.0, cdMax: 8.0, ring: 0 };
 
@@ -576,24 +577,6 @@ function startAttack() {
   charm(player.x + player.facing * 16, player.y - 40, 3, 70, 90);
   // 挥空不抖屏：抖动只在命中时触发（见 hitEnemy）
   sfx('slash');
-}
-
-function tryJump() {
-  if (player.dead || player.jumps <= 0) return;
-  const first = player.jumps === 2;
-  player.vy = first ? -440 : -405;
-  player.jumps--;
-  player.onGround = false;
-  player.squash = first ? 1.22 : 1.14;
-  if (!first) {
-    // second jump: a cyber bagua array blooms under the feet
-    bagua.push({ x: player.x, y: player.y - 2, t: 0, life: 0.8, spin: player.facing });
-    ring(player.x, player.y - 4, 3, 42, '#8ef4ff', 0.4, 2);
-    puff(player.x, player.y - 6, 10, '#9ef0ff', 80, 0.55, -60);
-    sfx('dbljump');
-  } else sfx('jump');
-  dust(player.x, player.y, 4);
-  player.state = 'air';
 }
 
 function tryRoll() {
@@ -644,11 +627,15 @@ function tryJump() {
   player.squash = first ? 1.22 : 1.14;
   if (!first) {
     // second jump: a cyber bagua array blooms under the feet
+    player.tuckT = 0.16;               // 二段跳：短暂团身蓄势（视觉，不影响物理）
     bagua.push({ x: player.x, y: player.y - 2, t: 0, life: 0.8, spin: player.facing });
     ring(player.x, player.y - 4, 3, 42, '#8ef4ff', 0.4, 2);
     puff(player.x, player.y - 6, 10, '#9ef0ff', 80, 0.55, -60);
     sfx('dbljump');
-  } else sfx('jump');
+  } else {
+    ring(player.x, player.y - 3, 2, 30, '#8ef4ff', 0.26, 2);   // 起跳：小型青色冲击环
+    sfx('jump');
+  }
   dust(player.x, player.y, 4);
   player.state = 'air';
 }
@@ -687,6 +674,8 @@ function updatePlayer(dt) {
   player.attackT = Math.max(0, player.attackT - dt);
   player.rollCd = Math.max(0, player.rollCd - dt);
   player.blinkCd = Math.max(0, (player.blinkCd || 0) - dt);
+  player.landT = Math.max(0, player.landT - dt);
+  player.tuckT = Math.max(0, player.tuckT - dt);
   player.animT += dt;
   player.squash += (1 - player.squash) * Math.min(1, dt * 12);
   const targetLean = player.state === 'attack' ? 0.14 * player.facing
@@ -739,10 +728,27 @@ function updatePlayer(dt) {
   moveBody(player, dt);
   if (player.onGround) {
     player.jumps = 2;
-    if (wasAir && fallSpeed > 260) {
-      player.squash = 0.78; player.lean = 0;
-      dust(player.x, player.y, 6); addShake(2);
+    if (wasAir) {
+      if (fallSpeed > 260) {
+        player.squash = 0.78; player.lean = 0;
+        player.landT = 0.20;                                   // 重落地：缓冲帧更久
+        dust(player.x, player.y, 6); addShake(2);
+        ring(player.x, player.y - 4, 6, 54, '#8ef4ff', 0.34, 2);   // 落地冲击环
+      } else {
+        player.landT = 0.11;                                   // 轻落地：纯视觉，不震屏
+      }
     }
+  }
+
+  // 空中残影：离地且竖直速度够快时，每 90ms 留一道青色残影（时停沿用金色逻辑，不叠加）
+  player.airTrailT = Math.max(0, player.airTrailT - dt);
+  if (!player.onGround && Math.abs(player.vy) > 220 && !ts.active && player.airTrailT <= 0) {
+    player.airTrailT = 0.09;
+    ghosts.push({
+      x: player.x, y: player.y, facing: player.facing,
+      t: 0, life: 0.22, hue: 190 + Math.random() * 16, ts: false
+    });
+    if (ghosts.length > 16) ghosts.shift();
   }
 
   // attack hitbox: kills enemies AND deflects bullets
@@ -987,6 +993,7 @@ function startGame() {
   player.hp = player.maxHp; player.dead = false; player.state = 'idle';
   player.iframes = 0.8; player.blink = false; player.attackT = 0;
   player.jumps = 2; player.squash = 1; player.lean = 0;
+  player.landT = 0; player.tuckT = 0; player.airTrailT = 0;
   camX = 0;
   boss.alive = false; boss.dead = false; boss.hp = boss.maxHp; boss.summonedTotal = 0; gateX = 0;
   arenaLeft = 0; boss.vx = 0; boss.vy = 0; boss.y = GROUND; boss.state = 'idle';
@@ -1278,14 +1285,18 @@ function shadow(x, y, w) {
 
 function heroFrame() {
   const p = player;
-  if (p.dead) return 'hero_jump_3';
+  if (p.dead) return 'hero_jump_3';        // 死亡沿用下落帧（展臂后仰）
   if (p.state === 'attack') return `hero_attack_${Math.min(4, Math.floor((1 - p.attackT / 0.30) * 5))}`;
   if (p.state === 'block') return `hero_block_${Math.floor(p.animT * 8) % 3}`;
   if (p.state === 'roll') return `hero_run_${Math.floor(p.animT * 16) % 6}`;
+  // 落地缓冲：重落地 0.20s / 轻落地 0.11s，前段半蹲缓冲、后段轻起身
+  if (p.onGround && p.landT > 0) return p.landT > 0.07 ? 'hero_jump_4' : 'hero_jump_5';
   if (!p.onGround) {
-    if (p.vy < -70) return 'hero_jump_1';
-    if (p.vy < 70) return 'hero_jump_2';
-    return 'hero_jump_3';
+    if (p.tuckT > 0) return 'hero_jump_2';   // 二段跳瞬间团身蓄势
+    if (p.vy < -300) return 'hero_jump_0';   // 蹬地/刚离地
+    if (p.vy < -70) return 'hero_jump_1';    // 上升收腿
+    if (p.vy <= 70) return 'hero_jump_2';    // 顶点抱膝
+    return 'hero_jump_3';                    // 下落展臂
   }
   if (Math.abs(p.vx) > 14) return `hero_run_${Math.floor(p.runPhase) % 6}`;
   return `hero_idle_${Math.floor(p.animT * 5) % 4}`;
@@ -2517,6 +2528,7 @@ const DBG = {
   state: () => ({
     gameState, wave: waveIndex, hp: player.hp, x: Math.round(player.x), y: Math.round(player.y),
     jumps: player.jumps, onGround: player.onGround, tsActive: ts.active, tsT: +ts.t.toFixed(2),
+    landT: +player.landT.toFixed(3), tuckT: +player.tuckT.toFixed(3),
     enemies: enemies.filter(e => !e.dead).length, pstate: player.state,
     proj: projectiles.length, projPlayer: projectiles.filter(p => p.own === 'player').length,
     words: words.length, charms: charms.length, loaded, toLoad
@@ -2527,6 +2539,7 @@ const DBG = {
   shootAt: (x, y, vx, vy) => projectiles.push({ x, y, vx, vy, r: 3, life: 3, col: '#8ef4ff', own: 'enemy' }),
   attackNow: () => { if (!player.dead) startAttack(); },
   jumpNow: () => tryJump(),
+  heroFrame: () => heroFrame(),
   stopNow: () => { ts.active = true; ts.t = ts.max * (ult.active ? 4 / 3 : 1); ts.cd = 0; ts.ring = 0; },
   step: (sec) => { const dt = 1 / 60; for (let i = 0; i < Math.round(sec * 60); i++) update(dt); render(1 / 60); }
 };

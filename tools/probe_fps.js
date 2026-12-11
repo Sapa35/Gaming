@@ -1,8 +1,8 @@
 ﻿const { spawn } = require('child_process');
 const fs = require('fs'), path = require('path'), os = require('os');
 const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
-const ROOT = 'C:/Users/MLTZ/Documents/deepseek-harness/default-workspace';
-const PAGE = 'file:///' + ROOT + '/taoist_game.html';
+const ROOT = path.resolve(__dirname, '..');
+const PAGE = 'file:///' + path.join(ROOT, 'taoist_game.html').replace(/\\/g, '/');
 const PORT = 9513;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 (async () => {

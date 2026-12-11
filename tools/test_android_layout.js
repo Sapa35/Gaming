@@ -5,7 +5,8 @@ const path = require('path');
 const os = require('os');
 
 const CHROME = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
-const ROOT = 'C:/Users/MLTZ/Documents/deepseek-harness/default-workspace';
+const ROOT = path.resolve(__dirname, '..');
+const PAGE = 'file:///' + path.join(ROOT, 'taoist_game.html').replace(/\\/g, '/');
 const PORT = 9911;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -26,7 +27,7 @@ async function withPage(opts, fn) {
   const proc = spawn(CHROME, ['--headless=new', '--disable-gpu', '--no-sandbox', '--disable-dev-shm-usage',
     '--window-size=' + opts.width + ',' + opts.height, '--remote-debugging-port=' + PORT,
     '--user-data-dir=' + prof, '--user-agent=' + opts.ua,
-    'file:///' + ROOT + '/taoist_game.html'], { stdio: 'ignore' });
+    PAGE], { stdio: 'ignore' });
   let t = null;
   for (let i = 0; i < 80; i++) {
     await sleep(250);
