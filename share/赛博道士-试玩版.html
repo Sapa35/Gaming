@@ -1993,11 +1993,14 @@ function drawOverlay() {
     ctx.strokeRect(bx + 1, by + 1, bw - 2, bh - 2);
     ctx.textAlign = 'center';
     ctx.fillStyle = '#ffe9b8'; ctx.font = 'bold 13px monospace';
-    ctx.fillText('能回满血的药包', W / 2, by + 30);
+    ctx.fillText('传说级｜回满所有血量的药包', W / 2, by + 30);
     ctx.fillStyle = '#b9b2c8'; ctx.font = '11px monospace';
     ctx.fillText('但因为你只有一滴血所以并没有什么用', W / 2, by + 52);
-    ctx.fillStyle = '#6f6880'; ctx.font = '9px monospace';
+    // 缓慢闪烁的继续提示
+    ctx.globalAlpha = a * (0.35 + 0.45 * (0.5 + 0.5 * Math.sin(dialogT * 3.2)));
+    ctx.fillStyle = '#cfc6dc'; ctx.font = '10px monospace';
     ctx.fillText(IS_TOUCH ? '点击继续' : '按任意键继续', W / 2, by + bh + 18);
+    ctx.globalAlpha = a;
     ctx.globalAlpha = 1;
     ctx.textAlign = 'left';
   } else if (player.dead) {
