@@ -61,6 +61,16 @@ share/                发给朋友的压缩包
 
 ## 版本变更记录
 
+### v0.101 — Android 视口适配（接缝式平台层）
+- 新增 Platform 平台层：measure()（怎么量可用像素）与 compactUI()（按键是否缩放）两个接缝，主流程只有一份
+- **iOS 路径未改动**：仍走原有 Math.min(stage, documentElement) 逻辑；新增 17 项 Android 布局测试，其中 4 项断言 iOS 行为不变
+- Android 改用 documentElement.clientWidth/Height 测量（isualViewport 只作校正），修复横屏画布被压小
+- Android 按键区与摇杆整体 	ransform: scale() 等比缩放，修复右侧按键挤压重叠；「法」键移出缩放容器并固定到右上角
+- 新增左上角**全屏按钮**（
+equestFullscreen + screen.orientation.lock('landscape')）
+- 微信内（Android）竖屏时顶部显示「点右上角 ⋯ → 在浏览器打开」提示
+- 回溯点：tag pre-android-fix、ackup/taoist_game_before_android_fix.html
+
 ### v0.90 - 钟馗真身动作帧与朝向（当前）
 - 由参考图派生 5 帧：idle / 跑动 A,B / 挥砍 A,B（仿射形变：错切+轻微缩放+旋转）
 - 朝向跟随主角：贴图本身朝左，主角向右时整体镜像

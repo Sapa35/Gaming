@@ -15,6 +15,8 @@ const LEVEL_BG = ['bg_a', 'bg_b', 'bg_c'];   // 640 宽背景板，循环平铺
 const GRAV = 1500, MAXFALL = 700;
 
 const canvas = document.getElementById('game');
+const fsBtn = document.getElementById('btn-fs');
+if (fsBtn) fsBtn.addEventListener('click', (e) => { e.preventDefault(); enterFullscreen(); });
 canvas.addEventListener('pointerdown', () => {   // 手机：点击画面重来
   if (dialogT > 0.35) { dialogT = -1; return; }
   if (player.dead || gameState === 'win') startGame();
@@ -53,10 +55,16 @@ const Platform = {
       };
     }
     if (IS_ANDROID) {
+      // 布局视口最稳；visualViewport 在部分安卓 WebView 里会滞后或偏小
+      const de = document.documentElement;
+      let w = de.clientWidth || window.innerWidth || 0;
+      let h = de.clientHeight || window.innerHeight || 0;
       const vv = window.visualViewport;
-      const w = vv ? vv.width : window.innerWidth;
-      const h = vv ? vv.height : window.innerHeight;
-      return { vw: Math.floor(w) || window.innerWidth, vh: Math.floor(h) || window.innerHeight };
+      if (vv && vv.scale && Math.abs(vv.scale - 1) < 0.01 && vv.width > w * 0.9) {
+        w = Math.max(w, vv.width);
+        h = Math.max(h, vv.height);
+      }
+      return { vw: Math.floor(w), vh: Math.floor(h) };
     }
     return {
       vw: Math.min(stage.clientWidth || 1e9, document.documentElement.clientWidth || 1e9) || window.innerWidth,
@@ -98,8 +106,47 @@ function fitCanvas() {
 function applyPlatformClasses() {
   document.body.classList.toggle('android', Platform.compactUI());
   // 微信内（非 iOS）竖屏时给一条"在浏览器打开"的提示
-  const showHint = Platform.isWeChat && !Platform.isIOS && rotatedMQ.matches;
+  const portraitNow = window.innerHeight > window.innerWidth;
+  const showHint = Platform.isWeChat && !Platform.isIOS && portraitNow;
   document.body.classList.toggle('wxhint', showHint);
+
+  // Android 小屏：把按键区整体等比缩小，子按钮不会错位重叠
+  if (Platform.compactUI()) {
+    // 缩放会产生 containing block，fixed 的「法」键必须先移出 #pad-right
+    const ultEl = document.getElementById('btn-ult');
+    if (ultEl && ultEl.parentElement && ultEl.parentElement.id === 'pad-right') {
+      document.body.appendChild(ultEl);
+      ultEl.style.zIndex = '7';
+    }
+    const vh = window.innerHeight || 360;
+    const k = Math.min(1, (vh * 0.46) / 206);
+    const padEl = document.getElementById('pad-right');
+    const stickEl = document.getElementById('stick');
+    if (padEl) {
+      padEl.style.transform = 'scale(' + k.toFixed(3) + ')';
+      padEl.style.transformOrigin = 'bottom right';
+    }
+    if (stickEl) {
+      stickEl.style.transform = 'scale(' + k.toFixed(3) + ')';
+      stickEl.style.transformOrigin = 'bottom left';
+    }
+  }
+}
+
+// 启动即应用（不要等 resize），否则微信提示/按键缩放不生效
+setTimeout(() => { try { applyPlatformClasses(); layoutStage(); fitCanvas(); } catch (e) {} }, 0);
+
+function enterFullscreen() {
+  const el = document.documentElement;
+  const req = el.requestFullscreen || el.webkitRequestFullscreen;
+  try { if (req) req.call(el, { navigationUI: 'hide' }); } catch (e) {}
+  // 安卓 Chrome 支持锁定方向；微信/部分内核会忽略，忽略也不报错
+  try {
+    const so = (screen.orientation || {});
+    if (so.lock) so.lock('landscape').catch(() => {});
+  } catch (e) {}
+  setTimeout(() => { layoutStage(); fitCanvas(); }, 300);
+  setTimeout(() => { layoutStage(); fitCanvas(); }, 900);
 }
 
 function refitSoon() {

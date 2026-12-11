@@ -61,6 +61,26 @@
   #rot.rot { transform-origin: 0 0; }
   /* 竖屏时 #rot 由 JS 换成横置像素尺寸并旋转（transform-origin 0 0，不用 dvh/dvw） */
 
+  /* ---------------- 全屏按钮（手机） ---------------- */
+  #btn-fs { display: none; }
+  body.touch #btn-fs {
+    display: grid; place-items: center;
+    position: fixed; left: 12px; top: max(10px, env(safe-area-inset-top));
+    width: 40px; height: 40px; z-index: 12;
+    font: 18px/1 sans-serif; color: #cfe9ff;
+    background: rgba(16, 12, 24, .72);
+    border: 1px solid rgba(120, 220, 250, .55); border-radius: 10px;
+    touch-action: none;
+  }
+  body.touch #btn-fs:active { background: rgba(60, 40, 80, .9); }
+
+  /* Android：法键移回右上角，避免缩放后被跳跃键压住 */
+  body.touch.android #btn-ult {
+    right: max(8px, env(safe-area-inset-right));
+    top: max(8px, env(safe-area-inset-top));
+    width: min(52px, 13vh); height: min(52px, 13vh);
+  }
+
   /* ---------------- 微信提示 ---------------- */
   #wxhint {
     display: none;
@@ -204,6 +224,7 @@
 </style>
 </head>
 <body>
+<button id="btn-fs" aria-label="全屏">⛶</button>
 <div id="wxhint" role="note">
   <b>微信内无法横屏</b><br>
   点右上角 ⋯ → 在浏览器打开
