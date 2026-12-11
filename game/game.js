@@ -1092,9 +1092,9 @@ function drawLevelBg() {
 
   // 中景建筑（0.92 视差，立在主角走的这条街上）
   ctx.save();
-  ctx.translate(-Math.round(camX * 0.92), 0);
+  ctx.translate(-Math.round(camX), 0);
   for (const b of MID_BUILDINGS) {
-    if (b.x > camX * 0.92 + W + 260 || b.x + b.w < camX * 0.92 - 40) continue;
+    if (b.x > camX + W + 260 || b.x + b.w < camX - 40) continue;
     const im = spr(b.key);
     if (im && im.complete) ctx.drawImage(im, Math.round(b.x), GROUND - b.h);
   }
