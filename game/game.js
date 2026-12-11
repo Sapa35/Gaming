@@ -711,7 +711,7 @@ function startGame() {
   player.iframes = 0.8; player.blink = false; player.attackT = 0;
   player.jumps = 2; player.squash = 1; player.lean = 0;
   camX = 0;
-  boss.alive = false; boss.dead = false; boss.hp = boss.maxHp; gateX = 0;
+  boss.alive = false; boss.dead = false; boss.hp = boss.maxHp; boss.summonedTotal = 0; gateX = 0;
   arenaLeft = 0; boss.vx = 0; boss.vy = 0; boss.y = GROUND; boss.state = 'idle';
   pendingSpawns.length = 0; deathT = 0; killCount = 0; ultReady = false; ult.active = false; ult.hp = 0;
   for (const sp of SPAWNS) sp.done = false;
