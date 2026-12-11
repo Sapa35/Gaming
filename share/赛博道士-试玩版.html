@@ -1695,57 +1695,71 @@ function drawWords() {
 }
 const BAGUA_BARS = [[1,1,1],[0,1,1],[1,0,1],[0,0,1],[1,1,0],[0,1,0],[1,0,0],[0,0,0]];
 function drawAura(au) {
-  // 移形换影：三圈竖立法阵绕身旋转（与跳跃的地面阵明显不同）
+  // 太极八卦环：外圈卦象 + 环心太极，绕身旋转
   const k = au.t / au.life;
   if (k >= 1) return;
   const a = Math.sin(Math.min(1, k * 1.2) * Math.PI) * 0.95;
-  const cx = player.x, cy = player.y - 30;
+  const CX = player.x, CY = player.y - 30;
+  const R = 40;
+  const spin = au.t * 3.0 * au.spin;
+
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
   ctx.globalAlpha = a;
-  for (let n = 0; n < 1; n++) {
-    const rr = 30;
-    const rot = au.t * (5 + n * 1.6) * au.spin;
+
+  // 光晕
+  const gl = ctx.createRadialGradient(CX, CY, 4, CX, CY, R + 12);
+  gl.addColorStop(0, 'rgba(120,235,255,0.20)');
+  gl.addColorStop(1, 'rgba(120,235,255,0)');
+  ctx.fillStyle = gl;
+  ctx.beginPath(); ctx.arc(CX, CY, R + 12, 0, Math.PI * 2); ctx.fill();
+
+  ctx.translate(CX, CY);
+  ctx.rotate(spin);
+
+  // 外圈
+  ctx.strokeStyle = 'rgba(140,240,255,0.92)';
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(0, 0, R, 0, Math.PI * 2); ctx.stroke();
+
+  // 八个卦象（三爻，沿圆周切向排布）
+  for (let i = 0; i < 8; i++) {
+    const ang = -Math.PI / 2 + i * Math.PI / 4;
+    const bars = BAGUA_BARS[i];
     ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(rot);
-    ctx.scale(1, 0.92 - n * 0.06);
-    // 外环 + 刻度
-    ctx.strokeStyle = n === 1 ? 'rgba(200,170,255,0.95)' : 'rgba(150,235,255,0.9)';
-    ctx.lineWidth = 2 - n * 0.4;
-    ctx.beginPath(); ctx.arc(0, 0, rr, 0, Math.PI * 2); ctx.stroke();
-    for (let i = 0; i < 12; i++) {
-      const ang = i * Math.PI / 6;
-      const len = i % 3 === 0 ? 5 : 2.5;
+    ctx.rotate(ang + Math.PI / 2);
+    ctx.translate(0, -(R - 11));
+    for (let q = 0; q < 3; q++) {
+      const yy = (q - 1) * 4.2;
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = 'rgba(160,245,255,0.85)';
       ctx.beginPath();
-      ctx.moveTo(Math.cos(ang) * (rr - len), Math.sin(ang) * (rr - len));
-      ctx.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr);
-      ctx.stroke();
-    }
-    // 三爻短线
-    if (n === 0) {
-      for (let i = 0; i < 8; i++) {
-        const ang = i * Math.PI / 4;
-        const bars = BAGUA_BARS[i];
-        for (let q = 0; q < 3; q++) {
-          const r0 = rr + 3 + q * 3;
-          ctx.lineWidth = 1.4;
-          ctx.beginPath();
-          if (bars[q]) {
-            ctx.moveTo(Math.cos(ang) * r0 - 3, Math.sin(ang) * r0);
-            ctx.lineTo(Math.cos(ang) * r0 + 3, Math.sin(ang) * r0);
-          } else {
-            ctx.moveTo(Math.cos(ang) * r0 - 4, Math.sin(ang) * r0);
-            ctx.lineTo(Math.cos(ang) * r0 - 1.4, Math.sin(ang) * r0);
-            ctx.moveTo(Math.cos(ang) * r0 + 1.4, Math.sin(ang) * r0);
-            ctx.lineTo(Math.cos(ang) * r0 + 4, Math.sin(ang) * r0);
-          }
-          ctx.stroke();
-        }
+      if (bars[q] || q === 2) {
+        ctx.moveTo(-6, yy); ctx.lineTo(6, yy);
+      } else {
+        ctx.moveTo(-6, yy); ctx.lineTo(-1.6, yy);
+        ctx.moveTo(1.6, yy); ctx.lineTo(6, yy);
       }
+      ctx.stroke();
     }
     ctx.restore();
   }
+
+  // 环心太极（半透明，不遮挡角色）
+  const rr = 11;
+  ctx.globalAlpha = a * 0.55;
+  ctx.fillStyle = 'rgba(240,236,226,0.95)';
+  ctx.beginPath(); ctx.arc(0, 0, rr, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(26,22,30,0.95)';
+  ctx.beginPath(); ctx.arc(0, 0, rr, -Math.PI / 2, Math.PI / 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(0, -rr / 2, rr / 2, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(240,236,226,0.95)';
+  ctx.beginPath(); ctx.arc(0, rr / 2, rr / 2, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(26,22,30,0.95)';
+  ctx.beginPath(); ctx.arc(0, -rr / 2, 2, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(240,236,226,0.95)';
+  ctx.beginPath(); ctx.arc(0, rr / 2, 2, 0, Math.PI * 2); ctx.fill();
+
   ctx.restore();
 }
 
