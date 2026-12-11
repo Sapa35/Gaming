@@ -290,13 +290,14 @@ function addShake(mag) { shake.mag = Math.max(shake.mag, mag); shake.t = 0.22; }
 
 /* ------------------------------------------------------------------ weather */
 const rain = [];
-for (let i = 0; i < 150; i++) rain.push(newDrop(true));
-function newDrop(init) {
+let rainAccum = 0;            // 雨滴生成累积器（开局从 0 逐渐加密）
+function newDrop(init, cx) {
+  const cam = cx === undefined ? 0 : cx;
   return {
-    x: Math.random() * (W + 120) - 60,
-    y: init ? Math.random() * H : -10 - Math.random() * 40,
-    vy: 520 + Math.random() * 260, vx: -70 - Math.random() * 60,
-    len: 6 + Math.random() * 9, a: 0.18 + Math.random() * 0.4
+    x: cam + Math.random() * (W + 140) - 70,
+    y: -12 - Math.random() * 60,
+    vy: 480 + Math.random() * 340, vx: -60 - Math.random() * 90,
+    len: 5 + Math.random() * 11, a: 0.14 + Math.random() * 0.45
   };
 }
 const steam = [], motes = [];
@@ -1280,22 +1281,27 @@ function drawLights() {
   ctx.restore();
 }
 
+function updateRain(dt) {
+  if (dt <= 0) return;
+  const TARGET = 160, RATE = 220;
+  rainAccum += dt * RATE;
+  while (rainAccum >= 1) {
+    rainAccum -= 1;
+    if (rain.length < TARGET) rain.push(newDrop(false, camX));
+  }
+  for (let i = rain.length - 1; i >= 0; i--) {
+    const d = rain[i];
+    d.x += d.vx * dt; d.y += d.vy * dt;
+    if (d.y > H + 12 || d.x < camX - 160 || d.x > camX + W + 160) rain.splice(i, 1);
+  }
+}
+
 function drawRain(dt) {
-  // 雨滴用世界坐标：横向铺满整个关卡，跑动时雨会自然从身边掠过
   ctx.save(); ctx.strokeStyle = '#bcd9ff'; ctx.lineWidth = 1;
   for (const d of rain) {
     const x = d.x - camX;
     ctx.globalAlpha = d.a;
     ctx.beginPath(); ctx.moveTo(x, d.y); ctx.lineTo(x + d.vx * 0.02, d.y + d.len); ctx.stroke();
-    d.x += d.vx * dt; d.y += d.vy * dt;
-    if (d.y > H + 10) {
-      Object.assign(d, newDrop(false));
-      d.x = camX + Math.random() * (W + 120) - 60;
-    }
-    if (d.x < camX - 100 || d.x > camX + W + 140) {
-      d.x = camX + Math.random() * (W + 120) - 60;
-      d.y = -10 - Math.random() * 40;
-    }
   }
   ctx.restore();
 }
@@ -2159,6 +2165,7 @@ function update(dt) {
       if (auras[i].t >= auras[i].life) auras.splice(i, 1);
     }
     updateCamera(dt);
+    updateRain(dt);
     return;
   }
   if (hitstop > 0) { hitstop -= dt; return; }
@@ -2186,6 +2193,7 @@ function update(dt) {
     }
   }
 
+  updateRain(dt);
   updateTimeStop(dt);
   const worldDt = dt * (ts.active ? (ult.active ? 0 : 0.22) : 1);
 
