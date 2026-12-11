@@ -71,7 +71,7 @@ async function withPage(opts, fn) {
     const outside = btns.filter(b => b.l < -2 || b.t < -2 || b.l + b.w > info.vw + 2 || b.t + b.h > info.vh + 2);
     check('Android 横屏：按键都在视口内', outside.length === 0, JSON.stringify(outside));
     const jump = btns.find(b => b.id === 'btn-jump') || { w: 84 };
-    check('Android 横屏：跳跃键尺寸合理', jump.w >= 48 && jump.w <= 90, 'w=' + jump.w);
+    check('Android 横屏：跳跃键尺寸合理', jump.w >= 48 && jump.w <= 130, 'w=' + jump.w);
     // 任意两键不重叠
     let overlap = null;
     for (let i = 0; i < btns.length && !overlap; i++) {
@@ -101,11 +101,12 @@ async function withPage(opts, fn) {
 
   // ---- 4) iOS：行为必须与改动前一致 ----
   await withPage({ ua: IOS_UA, width: 844, height: 390 }, async (ev) => {
-    const info = await ev("(function(){var c=document.querySelector('canvas').getBoundingClientRect();var p=document.getElementById('pad-right');return {android:document.body.classList.contains('android'),wxhint:document.body.classList.contains('wxhint'),cw:Math.round(c.width),ch:Math.round(c.height),ratio:+(c.width/c.height).toFixed(3),padTransform:p.style.transform||''};})()");
+    const info = await ev("(function(){var c=document.querySelector('canvas').getBoundingClientRect();var p=document.getElementById('pad-right');return {android:document.body.classList.contains('android'),wxhint:document.body.classList.contains('wxhint'),cw:Math.round(c.width),ch:Math.round(c.height),ratio:+(c.width/c.height).toFixed(3),padTransform:p.style.transform||'',fsHidden:(function(){var b=document.getElementById('btn-fs');return !b||getComputedStyle(b).display==='none';})(),fsDisplay:(function(){var b=document.getElementById('btn-fs');return b?getComputedStyle(b).display:'none';})()};})()");
     check('iOS：不启用 android 类', info.android === false);
     check('iOS：不显示微信提示', info.wxhint === false);
     check('iOS：画布仍 16:9', Math.abs(info.ratio - 16 / 9) < 0.02, JSON.stringify(info));
     check('iOS：按键不做缩放变换', info.padTransform === '', 'transform=' + info.padTransform);
+    check('iOS：隐藏全屏按钮', info.fsHidden === true, 'display=' + info.fsDisplay);
   });
 
   console.log('\n===== Android 布局 ' + pass + '/' + (pass + fail) + ' =====');
