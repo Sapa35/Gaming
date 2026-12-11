@@ -61,6 +61,32 @@
   #rot.rot { transform-origin: 0 0; }
   /* 竖屏时 #rot 由 JS 换成横置像素尺寸并旋转（transform-origin 0 0，不用 dvh/dvw） */
 
+  /* ---------------- 微信提示 ---------------- */
+  #wxhint {
+    display: none;
+    position: fixed; left: 50%; top: max(10px, env(safe-area-inset-top));
+    transform: translateX(-50%);
+    padding: 8px 14px; z-index: 12;
+    font: 12px/1.6 sans-serif; color: #ffe9b8; text-align: center;
+    background: rgba(20, 14, 24, .92);
+    border: 1px solid #ffd27a; border-radius: 8px;
+    max-width: 78vw;
+  }
+  body.wxhint #wxhint { display: block; }
+
+  /* ---------------- Android：小屏横屏时按键按视口缩放 ---------------- */
+  body.touch.android #pad-right {
+    width: min(206px, 46vh); height: min(206px, 46vh);
+  }
+  body.touch.android #stick {
+    width: min(96px, 22vh); height: min(96px, 22vh);
+    margin-left: min(34px, 7vh);
+  }
+  body.touch.android #knob {
+    width: min(48px, 11vh); height: min(48px, 11vh);
+    margin: calc(min(48px, 11vh) / -2) 0 0 calc(min(48px, 11vh) / -2);
+  }
+
   /* ---------------- touch controls ---------------- */
   :root {
     --lbl-ult: url(data:image/png;base64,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);
@@ -178,6 +204,10 @@
 </style>
 </head>
 <body>
+<div id="wxhint" role="note">
+  <b>微信内无法横屏</b><br>
+  点右上角 ⋯ → 在浏览器打开
+</div>
 <div id="stage">
 <div id="rot">
 <canvas id="game" width="640" height="360"></canvas>

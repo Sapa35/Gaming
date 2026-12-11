@@ -61,6 +61,32 @@
   #rot.rot { transform-origin: 0 0; }
   /* 竖屏时 #rot 由 JS 换成横置像素尺寸并旋转（transform-origin 0 0，不用 dvh/dvw） */
 
+  /* ---------------- 微信提示 ---------------- */
+  #wxhint {
+    display: none;
+    position: fixed; left: 50%; top: max(10px, env(safe-area-inset-top));
+    transform: translateX(-50%);
+    padding: 8px 14px; z-index: 12;
+    font: 12px/1.6 sans-serif; color: #ffe9b8; text-align: center;
+    background: rgba(20, 14, 24, .92);
+    border: 1px solid #ffd27a; border-radius: 8px;
+    max-width: 78vw;
+  }
+  body.wxhint #wxhint { display: block; }
+
+  /* ---------------- Android：小屏横屏时按键按视口缩放 ---------------- */
+  body.touch.android #pad-right {
+    width: min(206px, 46vh); height: min(206px, 46vh);
+  }
+  body.touch.android #stick {
+    width: min(96px, 22vh); height: min(96px, 22vh);
+    margin-left: min(34px, 7vh);
+  }
+  body.touch.android #knob {
+    width: min(48px, 11vh); height: min(48px, 11vh);
+    margin: calc(min(48px, 11vh) / -2) 0 0 calc(min(48px, 11vh) / -2);
+  }
+
   /* ---------------- touch controls ---------------- */
   :root {
     --lbl-ult: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFgAAABOCAYAAACkGtGyAAAFoUlEQVR4nO2ca6gVVRTH/1szzUdqvlBTKsisTEUyy8QikwiK+hJKQVaUWGaYfYgoQaQoUehlkRUSRCWGkQV+0AKz6GWFkSFRFpYiXkSzh+br/mJz96VpnNkzczyeO3Pu/sHhXmb22mdmzb57r/Xfa64UCAQCgUAgEAgEAoFAIBDIBDDAUGAMcFq2RSA3wDBgL/+xFTg7fw8BL8AUTuRboIdKRhdVk5EJx8ZKmquSUVUHj0g5Pl0lo6oOHpJy/Gqgu0pEVR08OOW4de5AlYiqOniA51wYwXWgj+ccKhENCdBpSwRWSrpYUi9JOyR9J+l9SZuMMUWd0ttz7og6G8B40vkaGFuwvx88/flGd8NpVIo5ynNugqTPgJuNMRty9pc2zx6QdAjoKamv+9jf7V/I98aY5hzdQA9gO34W5+xrENBCcexD7KpmjCKMMf9IuktSq6fZ4aSDwHnAI8BHwD5JLZIG1XAZl6dkgM0DsNAzwh6ItR0FrAVaqQ9/AaerE0iMa1MccEuk3WA7Wqkvj3fEPTdURzXG+pdbJa2RdF3s9I+xMKxfQhfbJO2XNDnlKzZKWijpdGdvP0MlDZOUa45vppE8HXgG+A1YDnRJmU7s4jS3Xe8F7vCM0tc77KaqCDAm4dhTHge/rJJRai3CGLO1gFRpOaiSUWoHF5QqLcHBdcAXAx9SyajibuxIz7l+wGUuPe7phKXe7mevyLEe7mNT7m4RP7S6h7RH0pvGmC0qA8Aq4KhLYTcBS4ErTsH3XEDj2A9YLaNjAUZ4LvITYPRJ9N0buAFYAnwAWCGnkdxYhiligefclVbvtQUixpjjOXXj8ZKmSbpW0lSXNHQUfcrg4F2Sjrq5LImjac4FznIZnX0QEyWNq3HL57i7BitHHnPHjIuSukU+Rdgtab062sHGmGXAZknr3CIS570kO+Bhl77mGaE2Pd7sUuVv3M8Wp//+bYyxzvXipEqbOg+XZKetSyRdKmmSpP4JD+xuY8xelQVgdsIc1gpMTGjbN6dKZheaZW6kR+0nAfOBkXVK20cD9wAvue+7UGXDagnAjjzaANAd2JmxOM5yOxNx2wmRh3MAuE2dBftnH3HSn1Ys97Qd54Sedo4DryXpDzG7FT6ps6mxUQDwJLDGBfxegP7AE8BqYHKO9n3dqI0zO8s2kIOU0bsvPkd3WoA+wAs12l6VsDDabSAbLwdomz7WA6/W4NyBsfm6vR74/Fi7IcC5cfG+UwA87RxTqMQUOAP4OCHKOKG6B/jKnf8deLceqW4lAGZEnDO8oO3bMefakZyoCafUS3xYj3i5tNC2/f6Hu9kvCtraZCKKVeymeNrb6IWUhfB6NRu0JR+29qydmQXfwzgSc9T9GTZTScfG2Q+qmQBmRm7wl7ylS06mtO2jPJvT9lf8LFUz4N5ha4nc2IICts/HnLLaFxm46OF2YAP5eE5NEJJtitzQQZu11Rjv2kXqBMXNlry62onNNZZXPaSqkjAC38ppdw6wJ/aC4ZnuXFc3Ly/LUam5Dtid0eawTyspLcC9CTczI6fOYBORKPNdf6tib3b6eNT1d1OOtlaTrg7AncCxhNV7QIbduASpsyh2RM6K9ftphs0KVQVbtpRyE1/mCOWyVv4sdiXtYgPXZNgtURVwhXxpLM9hv/IknGsXwdRqn4zI4pQnH/USRXxa7qAc8a+v8j0Nu2+2yL4+a4yxhSJpzEupnt9Zj03NhgDMyRhl23xv/wD3FRy1P+UR6CP9z0voY46qgttjs4UhPqZl/P+H+OKYhN3NWGQVthqu8bHId9ioxG7rVweX3v7s2R3umWH/RoqtDc/ecZugvU7yGi+qtIQZ0x6iLM6ZWn/uQqsXXer7P0G90+NCLpt9RdmeJI4Hah/FViPYCGwBXikqsAcCgUAgEAgEAoFAIBAIBFQz/wKJiKWswcxqeAAAAABJRU5ErkJggg==);
@@ -178,6 +204,10 @@
 </style>
 </head>
 <body>
+<div id="wxhint" role="note">
+  <b>微信内无法横屏</b><br>
+  点右上角 ⋯ → 在浏览器打开
+</div>
 <div id="stage">
 <div id="rot">
 <canvas id="game" width="640" height="360"></canvas>
@@ -225,6 +255,47 @@ canvas.width = W; canvas.height = H;
 const stage = document.getElementById('stage');
 const rot = document.getElementById('rot');
 const rotatedMQ = window.matchMedia('(orientation: portrait) and (pointer: coarse)');
+
+/* ---------------- 平台适配层 ----------------
+   约定：主流程只有一份，平台差异只在这两个接缝里
+     Platform.measure()   —— 怎么量可用像素
+     Platform.compactUI() —— 按键要不要缩小
+   iOS / 桌面走的是未改动的原路径。 */
+const UA = navigator.userAgent;
+const IS_ANDROID = /Android/i.test(UA);
+const IS_IOS = /iPhone|iPad|iPod/i.test(UA) ||
+  (/Macintosh/.test(UA) && (navigator.maxTouchPoints || 0) > 1);
+const IS_WECHAT = /MicroMessenger/i.test(UA);
+
+const Platform = {
+  isAndroid: IS_ANDROID,
+  isIOS: IS_IOS,
+  isWeChat: IS_WECHAT,
+
+  // 接缝 1：可用像素。Android 用 visualViewport（地址栏收缩会改它），
+  // iOS 保持原有 Math.min 逻辑（那是为 iOS 视口滞后专门调的）。
+  measure() {
+    if (rotatedMQ.matches) {
+      return {
+        vw: rot.clientWidth || stage.clientHeight || window.innerHeight,
+        vh: rot.clientHeight || stage.clientWidth || window.innerWidth
+      };
+    }
+    if (IS_ANDROID) {
+      const vv = window.visualViewport;
+      const w = vv ? vv.width : window.innerWidth;
+      const h = vv ? vv.height : window.innerHeight;
+      return { vw: Math.floor(w) || window.innerWidth, vh: Math.floor(h) || window.innerHeight };
+    }
+    return {
+      vw: Math.min(stage.clientWidth || 1e9, document.documentElement.clientWidth || 1e9) || window.innerWidth,
+      vh: Math.min(stage.clientHeight || 1e9, document.documentElement.clientHeight || 1e9) || window.innerHeight
+    };
+  },
+
+  // 接缝 2：小屏横屏时按键按视口比例缩小，避免挤压
+  compactUI() { return IS_ANDROID; }
+};
 function layoutStage() {
   if (!rotatedMQ.matches) {
     rot.classList.remove('rot');
@@ -246,24 +317,30 @@ function layoutStage() {
   }
 }
 function fitCanvas() {
-  let vw, vh;
-  if (rotatedMQ.matches) {
-    vw = rot.clientWidth || stage.clientHeight || window.innerHeight;
-    vh = rot.clientHeight || stage.clientWidth || window.innerWidth;
-  } else {
-    // iOS PWA 旋转后内外尺寸可能滞后（报旧值），取 stage 与文档的较小值防止画布被撑大裁切
-    vw = Math.min(stage.clientWidth || 1e9, document.documentElement.clientWidth || 1e9) || window.innerWidth;
-    vh = Math.min(stage.clientHeight || 1e9, document.documentElement.clientHeight || 1e9) || window.innerHeight;
-  }
+  // 平台差异全部收敛在 Platform.measure()（iOS/桌面行为不变）
+  const { vw, vh } = Platform.measure();
   let s = Math.min(vw / W, vh / H);
   s = s >= 2 ? Math.floor(s) : Math.max(0.5, s);
   canvas.style.width = (W * s) + 'px';
   canvas.style.height = (H * s) + 'px';
 }
+function applyPlatformClasses() {
+  document.body.classList.toggle('android', Platform.compactUI());
+  // 微信内（非 iOS）竖屏时给一条"在浏览器打开"的提示
+  const showHint = Platform.isWeChat && !Platform.isIOS && rotatedMQ.matches;
+  document.body.classList.toggle('wxhint', showHint);
+}
+
 function refitSoon() {
+  applyPlatformClasses();
   layoutStage(); fitCanvas();
   // iOS PWA 旋转后布局要几百毫秒才稳定，延迟补算几次把错尺寸纠正回来
   for (const ms of [150, 400, 900, 1600]) setTimeout(() => { layoutStage(); fitCanvas(); }, ms);
+}
+if (IS_ANDROID && window.visualViewport) {
+  // Android 地址栏收缩/展开会改 visualViewport，需要重算画布
+  window.visualViewport.addEventListener('resize', () => { layoutStage(); fitCanvas(); });
+  window.visualViewport.addEventListener('scroll', () => { layoutStage(); fitCanvas(); });
 }
 window.addEventListener('resize', refitSoon);
 window.addEventListener('orientationchange', refitSoon);
