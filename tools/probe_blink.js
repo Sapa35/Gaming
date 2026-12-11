@@ -20,7 +20,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   for(let i=0;i<40;i++) if(await ev('!!(window.DBG&&DBG.ready())')) break; else await sleep(200);
   await ev('DBG.start(); player.iframes=999999; player.facing=1; DBG.step(0.2)');
   const x0 = await ev('Math.round(player.x)');
-  await ev('tryRoll(); DBG.step(0.02)');
+  await ev('tryRoll(); DBG.step(0.18)');
   const x1 = await ev('Math.round(player.x)');
   console.log('瞬移位移:', x1 - x0, 'px  (起点', x0, '终点', x1, ')');
   console.log('无敌帧:', await ev('+player.iframes.toFixed(2)'), ' 冷却:', await ev('+player.blinkCd.toFixed(2)'));

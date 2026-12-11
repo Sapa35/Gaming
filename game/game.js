@@ -226,6 +226,7 @@ function rectsOverlap(a, b) {
 /* ------------------------------------------------------------------ fx pools */
 const particles = [], slashes = [], rings = [], charms = [], words = [], bagua = [];
 const ghosts = [];            // 赛博拖尾残影
+const auras = [];             // 移形换影：环绕法阵
 const ghostCache = new Map();
 
 const GHOST_BUCKETS = 12;
@@ -390,7 +391,7 @@ function tryRoll() {
       t: 0, life: 0.22 + i * 0.01, hue: 280 - i * 10, ts: false
     });
   }
-  bagua.push({ x: toX, y: fromY - 2, t: 0, life: 0.55, spin: dir });
+  auras.push({ t: 0, life: 0.55, spin: dir });
   ring(toX, fromY - 30, 6, 52, '#c9a6ff', 0.4, 3);
   puff(toX, fromY - 24, 12, '#c9a6ff', 150, 0.5);
   addShake(3);
@@ -752,7 +753,7 @@ function startGame() {
   camX = 0;
   boss.alive = false; boss.dead = false; boss.hp = boss.maxHp; boss.summonedTotal = 0; gateX = 0;
   arenaLeft = 0; boss.vx = 0; boss.vy = 0; boss.y = GROUND; boss.state = 'idle';
-  pendingSpawns.length = 0; deathT = 0; killCount = 0; ultReady = false; ult.active = false; ult.hp = 0;
+  pendingSpawns.length = 0; auras.length = 0; deathT = 0; killCount = 0; ultReady = false; ult.active = false; ult.hp = 0;
   for (const sp of SPAWNS) sp.done = false;
   waveIndex = -1; waveTimer = 0.8; winT = 0; gameState = 'play';
   ts.active = false; ts.t = 0; ts.cd = 0;
@@ -1494,6 +1495,61 @@ function drawWords() {
   ctx.textAlign = 'left';
 }
 const BAGUA_BARS = [[1,1,1],[0,1,1],[1,0,1],[0,0,1],[1,1,0],[0,1,0],[1,0,0],[0,0,0]];
+function drawAura(au) {
+  // 移形换影：三圈竖立法阵绕身旋转（与跳跃的地面阵明显不同）
+  const k = au.t / au.life;
+  if (k >= 1) return;
+  const a = Math.sin(Math.min(1, k * 1.2) * Math.PI) * 0.95;
+  const cx = player.x, cy = player.y - 30;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalAlpha = a;
+  for (let n = 0; n < 3; n++) {
+    const rr = 22 + n * 9;
+    const rot = au.t * (5 + n * 1.6) * au.spin;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(rot);
+    ctx.scale(1, 0.92 - n * 0.06);
+    // 外环 + 刻度
+    ctx.strokeStyle = n === 1 ? 'rgba(200,170,255,0.95)' : 'rgba(150,235,255,0.9)';
+    ctx.lineWidth = 2 - n * 0.4;
+    ctx.beginPath(); ctx.arc(0, 0, rr, 0, Math.PI * 2); ctx.stroke();
+    for (let i = 0; i < 12; i++) {
+      const ang = i * Math.PI / 6;
+      const len = i % 3 === 0 ? 5 : 2.5;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(ang) * (rr - len), Math.sin(ang) * (rr - len));
+      ctx.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr);
+      ctx.stroke();
+    }
+    // 三爻短线
+    if (n === 2) {
+      for (let i = 0; i < 8; i++) {
+        const ang = i * Math.PI / 4;
+        const bars = BAGUA_BARS[i];
+        for (let q = 0; q < 3; q++) {
+          const r0 = rr + 3 + q * 3;
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          if (bars[q]) {
+            ctx.moveTo(Math.cos(ang) * r0 - 3, Math.sin(ang) * r0);
+            ctx.lineTo(Math.cos(ang) * r0 + 3, Math.sin(ang) * r0);
+          } else {
+            ctx.moveTo(Math.cos(ang) * r0 - 4, Math.sin(ang) * r0);
+            ctx.lineTo(Math.cos(ang) * r0 - 1.4, Math.sin(ang) * r0);
+            ctx.moveTo(Math.cos(ang) * r0 + 1.4, Math.sin(ang) * r0);
+            ctx.lineTo(Math.cos(ang) * r0 + 4, Math.sin(ang) * r0);
+          }
+          ctx.stroke();
+        }
+      }
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
 function drawBagua(b) {
   const k = b.t / b.life;
   if (k >= 1) return;
@@ -1504,7 +1560,31 @@ function drawBagua(b) {
   ctx.translate(b.x, b.y);
   ctx.scale(1, 0.42);          // lying flat on the ground -> elliptical
   ctx.rotate(b.spin * k * 2.6);
+  ctx.globalAlpha = a * 0.5;
+  // 柔光底
+  const gl = ctx.createRadialGradient(0, 0, 4, 0, 0, 44 * s);
+  gl.addColorStop(0, 'rgba(120,235,255,0.35)');
+  gl.addColorStop(1, 'rgba(120,235,255,0)');
+  ctx.fillStyle = gl;
+  ctx.beginPath(); ctx.arc(0, 0, 44 * s, 0, Math.PI * 2); ctx.fill();
   ctx.globalAlpha = a;
+  // 外圈刻度（16 道，长短交替）
+  ctx.strokeStyle = 'rgba(150,240,255,0.85)';
+  for (let i = 0; i < 16; i++) {
+    const ang = i * Math.PI / 8;
+    const len = i % 2 ? 4 : 7;
+    ctx.lineWidth = i % 2 ? 1 : 1.8;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(ang) * (42 * s - len), Math.sin(ang) * (42 * s - len));
+    ctx.lineTo(Math.cos(ang) * 42 * s, Math.sin(ang) * 42 * s);
+    ctx.stroke();
+  }
+  // 虚线内圈
+  ctx.strokeStyle = 'rgba(150,240,255,0.55)';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([4, 5]);
+  ctx.beginPath(); ctx.arc(0, 0, 33 * s, 0, Math.PI * 2); ctx.stroke();
+  ctx.setLineDash([]);
   ctx.strokeStyle = 'rgba(120,235,255,0.95)';
   ctx.lineWidth = 2;
   ctx.beginPath(); ctx.arc(0, 0, 36 * s, 0, Math.PI * 2); ctx.stroke();
@@ -1730,6 +1810,7 @@ function render(dt) {
   }
 
   for (const b of bagua) drawBagua(b);
+  for (const au of auras) drawAura(au);
   // —— 拖尾：平时彩色残影；时停时发光金色（时停时改到滤镜层之上绘制）
   const frameKey = heroFrame();
   for (const g of ghosts) {
@@ -1982,6 +2063,10 @@ function update(dt) {
   for (let i = bagua.length - 1; i >= 0; i--) {
     bagua[i].t += dt;
     if (bagua[i].t >= bagua[i].life) bagua.splice(i, 1);
+  }
+  for (let i = auras.length - 1; i >= 0; i--) {
+    auras[i].t += dt;
+    if (auras[i].t >= auras[i].life) auras.splice(i, 1);
   }
   for (let i = slashes.length - 1; i >= 0; i--) {
     const s = slashes[i];
