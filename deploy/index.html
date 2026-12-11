@@ -1482,15 +1482,19 @@ function drawLights() {
 
 function updateRain(dt) {
   if (dt <= 0) return;
+  // 时停：雨变慢；法天象地 + 时停：雨完全静止
+  const s = ts.active ? (ult.active ? 0 : 0.22) : 1;
+  if (s <= 0) return;
+  const rdt = dt * s;
   const TARGET = 160, RATE = 220;
-  rainAccum += dt * RATE;
+  rainAccum += rdt * RATE;
   while (rainAccum >= 1) {
     rainAccum -= 1;
     if (rain.length < TARGET) rain.push(newDrop(false, camX));
   }
   for (let i = rain.length - 1; i >= 0; i--) {
     const d = rain[i];
-    d.x += d.vx * dt; d.y += d.vy * dt;
+    d.x += d.vx * rdt; d.y += d.vy * rdt;
     if (d.y > H + 12 || d.x < camX - 160 || d.x > camX + W + 160) rain.splice(i, 1);
   }
 }
