@@ -682,7 +682,7 @@ function updatePlayer(dt) {
     }
     for (let i = projectiles.length - 1; i >= 0; i--) {
       const p = projectiles[i];
-      if (p.own !== 'enemy') continue;
+      if (p.own !== 'enemy' || p.noParry) continue;   // 黑弹弹不掉
       if (!rectsOverlap(hb, { x: p.x - p.r - 2, y: p.y - p.r - 2, w: p.r * 2 + 4, h: p.r * 2 + 4 })) continue;
       // deflect: send it back at the nearest robot
       let best = null, bd = 1e9;
@@ -1034,8 +1034,11 @@ function bossShoot() {
       const a = base + (i - (n - 1) / 2) * 0.15 + (w ? 0.075 : 0);
       projectiles.push({
         x: boss.x + boss.facing * 18, y: boss.y - 58 - w * 10,
-        vx: Math.cos(a) * (230 + w * 30), vy: Math.sin(a) * (230 + w * 30), r: 4,
-        own: 'enemy', col: w ? '#ffb07a' : '#ff7a86', life: 3.2
+        vx: Math.cos(a) * (230 + w * 30), vy: Math.sin(a) * (230 + w * 30), r: w ? 5 : 4,
+        own: 'enemy',
+        col: w ? '#120a18' : '#ff7a86',
+        noParry: !!w,          // 黑弹：不可弹反
+        life: 3.2
       });
     }
   }
@@ -1914,6 +1917,20 @@ function render(dt) {
   }
 
   for (const p of projectiles) {
+    if (p.noParry) {
+      // 黑弹：外圈品红光环 + 黑色实心，和红弹明显区分
+      ctx.save();
+      ctx.globalAlpha = 0.55;
+      ctx.strokeStyle = '#ff2e7a'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 3 + Math.sin(clock * 18) * 1.2, 0, Math.PI * 2); ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#0a0610';
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,46,122,0.55)';
+      ctx.beginPath(); ctx.arc(p.x, p.y, 1.4, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      continue;
+    }
     ctx.save();
     ctx.fillStyle = p.col; ctx.globalAlpha = 0.35;
     ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 3, 0, Math.PI * 2); ctx.fill();

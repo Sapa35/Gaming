@@ -21,6 +21,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await ev('bossShoot()');
   console.log('普通弹幕数量:', await ev('projectiles.filter(p=>p.own==="enemy").length'));
   await ev('projectiles.length=0; boss.enraged=true; bossShoot()');
+  console.log('黑弹数量:', await ev('projectiles.filter(p=>p.noParry).length'));
   console.log('狂暴弹幕数量:', await ev('projectiles.filter(p=>p.own==="enemy").length'));
   console.log('errors', await ev('JSON.stringify(DBG.errors)'));
   ws.close(); proc.kill(); process.exit(0);
