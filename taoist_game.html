@@ -655,6 +655,7 @@ function updatePlayer(dt) {
 
   player.vy += GRAV * dt;
   player.vy = Math.min(player.vy, MAXFALL);
+  if (arenaLeft > 0 && player.x < arenaLeft) { player.x = arenaLeft; player.vx = Math.max(player.vx, 0); }
   if (gateX > 0 && player.x > gateX) { player.x = gateX; player.vx = Math.min(player.vx, 0); }
   const wasAir = !player.onGround, fallSpeed = player.vy;
   moveBody(player, dt);
@@ -942,6 +943,7 @@ const boss = { alive: false, dead: false, x: BOSS_X, y: GROUND, vx: 0, vy: 0,
 function spawnBoss() {
   boss.alive = true; boss.dead = false;
   boss.x = BOSS_X; boss.y = GROUND; boss.hp = boss.maxHp;
+  arenaLeft = Math.max(0, boss.x - 520);
   boss.t = 0; boss.cd = 1.4; boss.state = 'idle'; boss.actT = 0; boss.y = GROUND; boss.vy = 0; boss.summoned = false; bossQueue.length = 0; boss.chargeCd = 4; boss.enraged = false; boss.phase = 0;
   addShake(9); flash = 0.55;
   ring(boss.x, boss.y - 50, 20, 300, '#ff5a6e', 0.7, 4);
@@ -995,7 +997,7 @@ function updateBoss(dt) {
     if (boss.actT <= 0) { boss.state = 'charging'; boss.actT = 0.78; boss.vx = boss.facing * 620; sfx('slash'); addShake(5); }
   } else if (boss.state === 'charging') {
     boss.x += boss.vx * dt;
-    boss.x = Math.max(3300, Math.min(WORLD_W - 60, boss.x));
+    boss.x = Math.max(arenaLeft + 60, Math.min(WORLD_W - 60, boss.x));
     puff(boss.x - boss.facing * 14, boss.y - 20, 2, '#ffb0a0', 90, 0.35);
     if (boss.actT <= 0) { boss.state = 'idle'; boss.cd = boss.enraged ? 0.7 : 1.1; boss.vx = 0; boss.chargeCd = boss.enraged ? 3.2 : 5.0; }
   } else if (boss.state === 'summon') {
@@ -1033,11 +1035,12 @@ function updateBoss(dt) {
     }
   }
 
-  boss.x = Math.max(3300, Math.min(WORLD_W - 60, boss.x));
+  boss.x = Math.max(arenaLeft + 60, Math.min(WORLD_W - 60, boss.x));
   if (boss.y > GROUND) boss.y = GROUND;
 }
 
 const bossQueue = [];            // 延迟招式队列
+let arenaLeft = 0;               // Boss 战左边界（玩家不能退出战场）
 
 function bossVolley(kind) {
   // kind: 'red' 可弹反 / 'black' 不可弹反
