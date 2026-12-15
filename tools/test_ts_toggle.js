@@ -51,7 +51,10 @@ async function main() {
   console.log('冷却结束后开启: active =', await ev('ts.active'), ' t =', await ev('+ts.t.toFixed(2)'));
   await ev('DBG.step(3.2)');
   console.log('3.2 秒后自然结束: active =', await ev('ts.active'), ' cd =', await ev('+ts.cd.toFixed(2)'));
-  console.log('大天象地时: ', await ev('ts.max'));
+  // 法天象地期间时停应 7 秒
+  await ev('ts.active=false; ts.t=0; killCount=10; ultReady=true; tryUlt(); DBG.step(0.05); ts.cd=0');
+  await tap();
+  console.log('法天象地时停: active =', await ev('ts.active'), ' 时长 =', await ev('+ts.t.toFixed(2)'), ' (应为 7)')
   console.log('errors', await ev('JSON.stringify(DBG.errors)'));
   ws.close(); proc.kill(); process.exit(0);
 }

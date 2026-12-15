@@ -803,7 +803,7 @@ const player = {
   attackT: 0, hitSet: null, dead: false, rollT: 0, rollCd: 0,
   squash: 1, lean: 0, runPhase: 0, dustT: 0
 };
-const ts = { active: false, t: 0, cd: 0, max: 3.0, cdMax: 8.0, ring: 0 };
+const ts = { active: false, t: 0, cd: 0, max: 5.0, cdMax: 0, ring: 0, tStart: 5.0 };
 
 function playerBox() { return { x: player.x - player.w / 2, y: player.y - player.h, w: player.w, h: player.h }; }
 
@@ -1495,12 +1495,12 @@ function updateTimeStop(dt) {
   const canStop = ts.active && ts.ring > 0.12 && !player.dead;
   if (pressed('stop')) {
     if (canStart) {
-      ts.active = true; ts.t = ts.max * (ult.active ? 4 / 3 : 1); ts.ring = 0;
+      ts.active = true; ts.t = ult.active ? 7 : 5; ts.tStart = ts.t; ts.ring = 0;
       ring(player.x, player.y - 26, 6, 120, '#cfe6ff', 0.55, 3);
       addShake(3); sfx('stop');
     } else if (canStop) {
       // 提前结束时停：进入冷却，并给一个小范围的解除特效
-      ts.active = false; ts.t = 0; ts.cd = ts.cdMax;
+      ts.active = false; ts.t = 0; ts.cd = 0;
       ring(player.x, player.y - 26, 5, 80, '#bfe9ff', 0.35, 2);
       puff(player.x, player.y - 30, 8, '#cfe6ff', 110, 0.35);
       addShake(2);
@@ -1509,7 +1509,7 @@ function updateTimeStop(dt) {
   }
   if (ts.active) {
     ts.t -= dt;
-    if (ts.t <= 0) { ts.active = false; ts.cd = ts.cdMax; }
+    if (ts.t <= 0) { ts.active = false; ts.cd = 0; }
   } else if (ts.cd > 0) ts.cd = Math.max(0, ts.cd - dt);
 }
 
@@ -2243,7 +2243,7 @@ function drawHUD() {
 
   const bx = 12, by = 34, bw = 90, bh = 6;
   ctx.fillStyle = '#221c2e'; ctx.fillRect(bx, by, bw, bh);
-  const ratio = ts.active ? ts.t / ts.max : 1 - ts.cd / ts.cdMax;
+  const ratio = ts.active ? Math.min(1, ts.t / (ts.tStart || ts.max)) : 1;
   ctx.fillStyle = ts.active ? '#bfe9ff' : (ts.cd > 0 ? '#4a4460' : '#8ef4ff');
   ctx.fillRect(bx, by, bw * Math.max(0, Math.min(1, ratio)), bh);
   ctx.strokeStyle = '#4a4460'; ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
@@ -2784,7 +2784,7 @@ const DBG = {
   shootAt: (x, y, vx, vy) => projectiles.push({ x, y, vx, vy, r: 3, life: 3, col: '#8ef4ff', own: 'enemy' }),
   attackNow: () => { if (!player.dead) startAttack(); },
   jumpNow: () => tryJump(),
-  stopNow: () => { ts.active = true; ts.t = ts.max * (ult.active ? 4 / 3 : 1); ts.cd = 0; ts.ring = 0; },
+  stopNow: () => { ts.active = true; ts.t = ult.active ? 7 : 5; ts.tStart = ts.t; ts.cd = 0; ts.ring = 0; },
   step: (sec) => { const dt = 1 / 60; for (let i = 0; i < Math.round(sec * 60); i++) update(dt); render(1 / 60); }
 };
 window.DBG = DBG;
