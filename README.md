@@ -673,9 +673,11 @@ node tools/test_all.js      # 16 项检查：电脑 7 项 + 手机 8 项 + 无�
 | --- | --- | --- |
 | 开发流程 | 每次改完代码 | 由助手执行 uto_push.ps1：pull → commit（写清变更）→ push |
 | post-commit 钩子 | 任意一次 git commit | 立即后台推送（绝不产生新提交） |
-| 计划任务 TaoistZero-PushOnly | 每 30 分钟 | **只推送**已有提交；无提交时什么都不做 |
+| ~~计划任务 TaoistZero-PushOnly~~ | ~~每 30 分钟~~ | **已停用**（2026-12-15 删除），现在只在提交后由钩子推送 |
 
 **刻意不做的事**：定时任务不会 git add / git commit，所以改到一半的代码永远不会被自动记进历史。
+
+> 2026-12-15：已删除每 30 分钟的计划任务 `TaoistZero-PushOnly`。现在只在一次提交完成后由 post-commit 钩子自动推送，不再有后台定时行为。
 
 **凭据**：Gitee 私人令牌经 Windows DPAPI 加密存于 .git\dsh_cred.dpapi，只有本机本账户能解密，且不会被提交。
 
@@ -689,9 +691,7 @@ powershell -ExecutionPolicy Bypass -File tools\auto_push.ps1
 # 只推送，不提交
 powershell -ExecutionPolicy Bypass -File tools\auto_push.ps1 -PushOnly
 
-# 查看 / 移除计划任务
-schtasks /query /tn TaoistZero-PushOnly
-schtasks /delete /tn TaoistZero-PushOnly /f
+# 计划任务已删除；如需彻底禁用自动推送，可删掉 .git/hooks/post-commit
 `
 
 > 撤销自动化：删除 Gitee 上的私人令牌即可，推送会失败并提示重新配置。
