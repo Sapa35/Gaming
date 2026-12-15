@@ -1489,13 +1489,26 @@ function updateUlt(dt) {
 }
 
 function updateTimeStop(dt) {
-  if (pressed('stop') && !ts.active && ts.cd <= 0 && !player.dead && gameState === 'play') {
-    ts.active = true; ts.t = ts.max * (ult.active ? 4 / 3 : 1); ts.ring = 0;
-    ring(player.x, player.y - 26, 6, 120, '#cfe6ff', 0.55, 3);
-    addShake(3); sfx('stop');
+  if (ts.active) ts.ring += dt;
+  // 时停可随时关闭：已开启时再按一次即提前结束
+  const canStart = !ts.active && ts.cd <= 0 && !player.dead && gameState === 'play';
+  const canStop = ts.active && ts.ring > 0.12 && !player.dead;
+  if (pressed('stop')) {
+    if (canStart) {
+      ts.active = true; ts.t = ts.max * (ult.active ? 4 / 3 : 1); ts.ring = 0;
+      ring(player.x, player.y - 26, 6, 120, '#cfe6ff', 0.55, 3);
+      addShake(3); sfx('stop');
+    } else if (canStop) {
+      // 提前结束时停：进入冷却，并给一个小范围的解除特效
+      ts.active = false; ts.t = 0; ts.cd = ts.cdMax;
+      ring(player.x, player.y - 26, 5, 80, '#bfe9ff', 0.35, 2);
+      puff(player.x, player.y - 30, 8, '#cfe6ff', 110, 0.35);
+      addShake(2);
+      flash = Math.max(flash, 0.12);
+    }
   }
   if (ts.active) {
-    ts.t -= dt; ts.ring += dt;
+    ts.t -= dt;
     if (ts.t <= 0) { ts.active = false; ts.cd = ts.cdMax; }
   } else if (ts.cd > 0) ts.cd = Math.max(0, ts.cd - dt);
 }
@@ -2235,7 +2248,7 @@ function drawHUD() {
   ctx.fillRect(bx, by, bw * Math.max(0, Math.min(1, ratio)), bh);
   ctx.strokeStyle = '#4a4460'; ctx.strokeRect(bx + 0.5, by + 0.5, bw - 1, bh - 1);
   ctx.fillStyle = ts.active ? '#bfe9ff' : '#6f6880';
-  ctx.fillText(ts.active ? '时停中' : (ts.cd > 0 ? '充能…' : (IS_TOUCH ? '' : '时停 空格')), bx + bw + 6, by + 6);
+  ctx.fillText(ts.active ? (IS_TOUCH ? '时停中' : '时停中 · 再按结束') : (ts.cd > 0 ? '充能…' : (IS_TOUCH ? '' : '时停 空格')), bx + bw + 6, by + 6);
 
   ctx.textAlign = 'right';
   ctx.fillStyle = '#ffd9a0';
